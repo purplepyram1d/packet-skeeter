@@ -1,0 +1,14 @@
+{
+  "name": "packet-skeeter",
+  "version": "1.0.0",
+  "description": "Interactive MQTT Packet Tracer and security learning workbench with live localhost Mosquitto and browser simulation modes.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test tests/*.test.mjs"
+  }
+}
