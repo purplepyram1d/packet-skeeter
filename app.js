@@ -2,6 +2,8 @@
 // Runs 100% standalone in any browser (GitHub Pages / packetskeeter.io) AND links to
 // server.mjs (/api/status, /api/events, /api/publish) when cloned and run locally beside Mosquitto.
 
+const STORAGE_KEY = 'packet-skeeter-progress-v1';
+
 const ROUTE = [
   { x: 308, y: 82, lat: 47.6062, lon: -122.3321, label: 'Hub Yard' },
   { x: 448, y: 82, lat: 47.6090, lon: -122.3320, label: 'Crossing North Gate' },
@@ -13,59 +15,59 @@ const ROUTE = [
 const MISSIONS = [
   {
     id: 'leak',
-    title: '1. Spot the Passive Leak',
-    short: 'Store a retained password and watch a newcomer receive it instantly.',
-    why: 'On an open broker, retained configuration messages are handed to any stranger the second they connect — even when the device is silent.',
-    hint: 'Keep Broker Posture on "1. Open Port 1883 (Plain)", click "Retain Router Password", then click the "reconnect -t \'#\'" preset button below the MQTT Terminal.',
+    pill: '1. Passive Leak',
+    title: 'Mission 1: Spot the Passive Retained Leak',
+    why: 'Retained messages stay saved inside the broker and get handed automatically to any newcomer the instant they connect.',
+    takeaway: 'Takeaway: Never store Wi-Fi passwords or device configs as retained messages on an open broker — strangers receive them immediately without waiting.',
     steps: [
-      { id: 'leak-1', text: 'Click Retain Router Password (or click the Router inside the compound).' },
-      { id: 'leak-2', text: 'Click reconnect -t \'#\' in the MQTT Terminal to watch Mosquitto deliver the saved password on connect.' }
+      { id: 'leak-1', targetId: 'btn-router', doText: 'In Open Port 1883 mode, click Retain Password.', watchText: 'Watch the red RETAINED bubble pop above the Router.' },
+      { id: 'leak-2', targetId: 'preset-reconnect', doText: 'Click reconnect -t \'#\' below the MQTT Terminal.', watchText: 'Watch Mosquitto hand over Winter2026! immediately on connect.' }
     ]
   },
   {
     id: 'spoof',
-    title: '2. Expose Active Spoofing',
-    short: 'Prove an open broker lets outsiders inject fake sensor commands.',
-    why: 'Standard MQTT does not verify which physical device sent a message unless authentication and topic permissions are enforced.',
-    hint: 'In "1. Open Port 1883 (Plain)", click "Drive Van 07 Out Gate" to open the gate, then click "Spoof Gate Closed" (or run the spoof preset in the terminal).',
+    pill: '2. Active Spoof',
+    title: 'Mission 2: Expose Active Message Spoofing',
+    why: 'Open brokers are not just read-only leaks — any outsider can forge messages onto real device topics.',
+    takeaway: 'Takeaway: Without per-device authentication and Access Control Lists, an outsider can blind operators with fake gate or vehicle states.',
     steps: [
-      { id: 'spoof-1', text: 'Click Drive Van 07 Out Gate (or click the North Gate) to open the gate.' },
-      { id: 'spoof-2', text: 'Click Spoof Gate Closed (or run a mosquitto_pub spoof command) and watch the gate slam shut.' }
+      { id: 'spoof-1', targetId: 'btn-drive', doText: 'In Open Port 1883 mode, click Drive Van 07 to lift the North Gate.', watchText: 'Watch the striped gate arm swing open and Van 07 roll past City Hospital.' },
+      { id: 'spoof-2', targetId: 'btn-spoof', doText: 'Click Spoof Gate Closed (or run the spoof preset in the terminal).', watchText: 'Watch an outsider publish directly onto hub/gate/north/state and slam the gate shut.' }
     ]
   },
   {
     id: 'will',
-    title: '3. Catch a Last Will Alert',
-    short: 'Force-kill the gate camera and watch the broker publish offline.',
-    why: 'Last Will and Testament turns abrupt power loss, cut cables, or radio jamming into an automatic broker-generated alert.',
-    hint: 'Click "Kill Camera (Last Will)" in the top bar (or click "pkill -9 camera" under the MQTT Terminal) and watch the Gate Cam show X_X eyes.',
+    pill: '3. Last Will',
+    title: 'Mission 3: Catch a Tamper With Last Will',
+    why: 'Last Will and Testament lets the broker itself alert defenders the moment a sensor or camera goes dark abruptly.',
+    takeaway: 'Takeaway: When power is cut or a client is killed with kill -9 (no DISCONNECT packet), the broker broadcasts its stored Last Will alert automatically.',
     steps: [
-      { id: 'will-1', text: 'Click Kill Camera (Last Will) or run pkill -9 -f cam-gate-north in the terminal.' },
-      { id: 'will-2', text: 'Check the Alert Engine tab to see the broker-generated Last Will offline alert.' }
+      { id: 'will-1', targetId: 'btn-kill-cam', doText: 'Click Kill Camera (Last Will) or run pkill -9 camera in the terminal.', watchText: 'Watch Gate Cam lose its vision cone and show X_X eyes.' },
+      { id: 'will-2', targetId: 'tab-btn-alerts', doText: 'Open the Alert Engine tab to inspect the Last Will offline alert.', watchText: 'See the high-severity abrupt disconnect alert logged automatically.' }
     ]
   },
   {
     id: 'harden',
-    title: '4. Lock Down Port 8883',
-    short: 'Turn on encryption and Access Control Lists, then verify ciphertext.',
-    why: 'Passwords alone still travel in plain text on port 1883. Real hardening requires Transport Layer Security on port 8883 plus per-device topic rules.',
-    hint: 'Click "2. Encrypted Port 8883 + Access Control List", click "Drive Van 07 Out Gate" to see TLSv1.3 ciphertext in Wire Capture, then click "Spoof Gate Closed" to watch the emerald shield zap it.',
+    pill: '4. Port 8883',
+    title: 'Mission 4: Lock Down Port 8883 + Access Control List',
+    why: 'A password on port 1883 still travels in plain text. Real hardening pairs Transport Layer Security on port 8883 with per-device topic permissions.',
+    takeaway: 'Takeaway: Transport Layer Security hides credentials from wire sniffers, and Access Control Lists stop compromised devices from reading wildcards or spoofing commands.',
     steps: [
-      { id: 'harden-1', text: 'Switch Broker Posture to 2. Encrypted Port 8883 + Access Control List.' },
-      { id: 'harden-2', text: 'Publish any device update (such as Drive Van 07) and see unreadable ciphertext in Wire Capture (tshark).' },
-      { id: 'harden-3', text: 'Click Spoof Gate Closed and watch the emerald shield bounce it with ZAP! DENIED.' }
+      { id: 'harden-1', targetId: 'mode-locked', doText: 'Switch the top broker switch to 2. Encrypted Port 8883 + Access Control List.', watchText: 'Watch the emerald force-field shield activate around Mosquitto.' },
+      { id: 'harden-2', targetId: 'btn-drive', doText: 'Click Drive Van 07 and check Wire Capture (tshark).', watchText: 'Confirm plain-text logins turned into unreadable TLSv1.3 ciphertext.' },
+      { id: 'harden-3', targetId: 'btn-spoof', doText: 'Click Spoof Gate Closed to test the shield.', watchText: 'Watch the spoof bounce off with ZAP! DENIED and fire SIEM rule MQTT-104.' }
     ]
   },
   {
     id: 'bridge',
-    title: '5. Fix the Leaky Bridge',
-    short: 'Reproduce a careless wildcard bridge leak, then lock it to outbound only.',
-    why: 'Many internal factory sensors and off-grid radios appear on public brokers because an internal bridge forwarded topic # both 0.',
-    hint: 'Switch to "3. Leaky Bridge (1884 to 1883)" and click "Retain Router Password". Then switch to "4. Locked Outbound Bridge", click "Retain Router Password" (blocked!), and click "Send Cold Room + Heartbeat" (allowed!).',
+    pill: '5. Fix Bridge',
+    title: 'Mission 5: Fix a Leaky Two-Broker Bridge',
+    why: 'Internal sensors often end up on public internet brokers because an internal bridge used a careless topic # both 0 wildcard rule.',
+    takeaway: 'Takeaway: Always bridge with a narrow outbound-only allowlist and rewrite internal prefixes so passwords and control topics stay inside the private network.',
     steps: [
-      { id: 'bridge-1', text: 'Switch to 3. Leaky Bridge (1884 to 1883) and click Retain Router Password to watch it leak onto Public Edge 1883.' },
-      { id: 'bridge-2', text: 'Switch to 4. Locked Outbound Bridge and click Retain Router Password to confirm it stays trapped inside port 1884.' },
-      { id: 'bridge-3', text: 'Click Send Cold Room + Heartbeat to confirm only harmless temperature crosses as public/northport/coldroom/2/temperature.' }
+      { id: 'bridge-1', targetId: 'mode-bridge-leaky', doText: 'Switch to 3. Leaky Bridge (1884 to 1883), then click Retain Password.', watchText: 'Watch the internal password leak onto Public Edge 1883.' },
+      { id: 'bridge-2', targetId: 'mode-bridge-locked', doText: 'Switch to 4. Locked Outbound Bridge, then click Retain Password again.', watchText: 'Watch the password bounce back and stay trapped inside private port 1884.' },
+      { id: 'bridge-3', targetId: 'btn-noise', doText: 'Click Cold Room to verify the allowlist.', watchText: 'Watch harmless temperature cross cleanly as public/northport/coldroom/2/temperature.' }
     ]
   }
 ];
@@ -74,9 +76,11 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const state = {
-  mode: 'open', // 'open' | 'locked' | 'bridge-leaky' | 'bridge-locked'
+  mode: 'open',
+  activeTab: 'wire',
   activeMissionId: 'leak',
-  showHint: false,
+  spotlightEl: null,
+  spotlightTimer: null,
   completedSteps: new Set(),
   completedMissions: new Set(),
   liveServer: false,
@@ -102,6 +106,25 @@ const state = {
   lastCliCommand: "mosquitto_sub -h 127.0.0.1 -t '#' -v"
 };
 
+function loadProgress() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+    if (raw && Array.isArray(raw.steps)) raw.steps.forEach(s => state.completedSteps.add(s));
+    if (raw && Array.isArray(raw.missions)) raw.missions.forEach(m => state.completedMissions.add(m));
+    const firstOpen = MISSIONS.find(m => !state.completedMissions.has(m.id));
+    if (firstOpen) state.activeMissionId = firstOpen.id;
+  } catch {}
+}
+
+function saveProgress() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      steps: [...state.completedSteps],
+      missions: [...state.completedMissions]
+    }));
+  } catch {}
+}
+
 // ---------- Optional gentle Web Audio synth FX ----------
 let audioCtx = null;
 function playTone(type) {
@@ -113,35 +136,29 @@ function playTone(type) {
     const gain = audioCtx.createGain();
     osc.connect(gain);
     gain.connect(audioCtx.destination);
-
     if (type === 'buzz') {
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(520, now);
       osc.frequency.exponentialRampToValueAtTime(660, now + 0.08);
       gain.gain.setValueAtTime(0.05, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
-      osc.start(now);
-      osc.stop(now + 0.09);
+      osc.start(now); osc.stop(now + 0.09);
     } else if (type === 'zap') {
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(240, now);
       osc.frequency.exponentialRampToValueAtTime(95, now + 0.14);
       gain.gain.setValueAtTime(0.07, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
-      osc.start(now);
-      osc.stop(now + 0.15);
+      osc.start(now); osc.stop(now + 0.15);
     } else if (type === 'win') {
-      [523.25, 659.25, 783.99].forEach((freq, i) => {
+      [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
         const o = audioCtx.createOscillator();
         const g = audioCtx.createGain();
-        o.type = 'sine';
-        o.connect(g);
-        g.connect(audioCtx.destination);
-        o.frequency.setValueAtTime(freq, now + i * 0.08);
-        g.gain.setValueAtTime(0.06, now + i * 0.08);
-        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
-        o.start(now + i * 0.08);
-        o.stop(now + i * 0.08 + 0.23);
+        o.type = 'sine'; o.connect(g); g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(freq, now + i * 0.07);
+        g.gain.setValueAtTime(0.055, now + i * 0.07);
+        g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.22);
+        o.start(now + i * 0.07); o.stop(now + i * 0.07 + 0.23);
       });
     } else if (type === 'gate') {
       osc.type = 'sine';
@@ -149,10 +166,42 @@ function playTone(type) {
       osc.frequency.linearRampToValueAtTime(540, now + 0.1);
       gain.gain.setValueAtTime(0.04, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
-      osc.start(now);
-      osc.stop(now + 0.11);
+      osc.start(now); osc.stop(now + 0.11);
     }
   } catch {}
+}
+
+// ---------- Celebration Confetti inside SVG ----------
+function burstConfetti() {
+  const layer = $('confetti-layer');
+  if (!layer) return;
+  const colors = ['#38bdf8', '#34d399', '#fbbf24', '#fb7185', '#a78bfa'];
+  for (let i = 0; i < 36; i++) {
+    const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    const x = 350 + Math.random() * 500;
+    const y = 80 + Math.random() * 60;
+    const vx = (Math.random() - 0.5) * 6;
+    const vy = -3 - Math.random() * 4;
+    r.setAttribute('width', '8');
+    r.setAttribute('height', '5');
+    r.setAttribute('rx', '1.5');
+    r.setAttribute('fill', colors[i % colors.length]);
+    layer.appendChild(r);
+    let cx = x, cy = y, cvy = vy, rot = Math.random() * 360;
+    const start = performance.now();
+    function fall(now) {
+      const elapsed = now - start;
+      cx += vx;
+      cvy += 0.22;
+      cy += cvy;
+      rot += 9;
+      r.setAttribute('transform', `translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${rot.toFixed(0)})`);
+      r.setAttribute('opacity', String(Math.max(0, 1 - elapsed / 1700)));
+      if (elapsed < 1700) requestAnimationFrame(fall);
+      else r.remove();
+    }
+    requestAnimationFrame(fall);
+  }
 }
 
 // ---------- UI Helpers ----------
@@ -162,7 +211,7 @@ function showToast(text) {
   el.textContent = text;
   el.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2800);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2900);
 }
 
 function setExplainer(title, detail, cliCmd = null) {
@@ -182,62 +231,100 @@ function appendLog(containerId, html) {
   box.scrollTop = box.scrollHeight;
 }
 
-// ---------- Guided Missions + Step-by-Step Walkthrough ----------
-function renderWalkthrough() {
-  const mission = MISSIONS.find(m => m.id === state.activeMissionId) || MISSIONS[0];
-  const box = $('walkthrough-box');
-  const isDone = state.completedMissions.has(mission.id);
-
-  const stepsHtml = mission.steps.map((s, idx) => {
-    const done = state.completedSteps.has(s.id);
-    return `<div class="step-item${done ? ' done' : ''}"><strong>${done ? 'DONE' : `Step ${idx + 1}`}:</strong> ${esc(s.text)}</div>`;
-  }).join('');
-
-  box.innerHTML = `
-    <div class="walkthrough-top">
-      <div>
-        <strong>Active Lesson — ${esc(mission.title)}</strong>
-        <span style="color:var(--muted);margin-left:8px;">${esc(mission.why)}</span>
-      </div>
-      <div style="display:flex;gap:6px;">
-        <button type="button" id="btn-toggle-hint" style="padding:4px 10px;font-size:12px;">${state.showHint ? 'Hide Hint' : 'Show Hint'}</button>
-        ${isDone ? '<span class="pill live">Mission Complete</span>' : ''}
-      </div>
-    </div>
-    <div class="step-list">${stepsHtml}</div>
-    ${state.showHint ? `<div class="hint-box"><strong>Hint:</strong> ${esc(mission.hint)}</div>` : ''}
-  `;
-
-  $('btn-toggle-hint').addEventListener('click', () => {
-    state.showHint = !state.showHint;
-    renderWalkthrough();
-  });
+function markTabNew(tabName) {
+  if (state.activeTab === tabName) return;
+  const btn = $(`tab-btn-${tabName}`);
+  if (btn) btn.classList.add('has-new');
 }
 
+function clearSpotlight() {
+  if (state.spotlightEl) {
+    state.spotlightEl.classList.remove('spotlight-target');
+    state.spotlightEl = null;
+  }
+  clearTimeout(state.spotlightTimer);
+}
+
+function spotlightNextStep() {
+  clearSpotlight();
+  const mission = MISSIONS.find(m => m.id === state.activeMissionId) || MISSIONS[0];
+  const nextStep = mission.steps.find(s => !state.completedSteps.has(s.id));
+  if (!nextStep) {
+    showToast('This mission is already complete — pick the next mission!');
+    return;
+  }
+  const el = $(nextStep.targetId);
+  if (!el) return;
+  el.classList.add('spotlight-target');
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  state.spotlightEl = el;
+  showToast(`Spotlight: ${nextStep.doText}`);
+  state.spotlightTimer = setTimeout(clearSpotlight, 6500);
+}
+
+// ---------- Guided Missions Ribbon + Walkthrough ----------
 function renderMissions() {
-  const grid = $('missions-grid');
-  grid.innerHTML = '';
+  const pills = $('mission-pills');
+  pills.innerHTML = '';
   for (const m of MISSIONS) {
     const done = state.completedMissions.has(m.id);
     const selected = state.activeMissionId === m.id;
-    const card = document.createElement('button');
-    card.type = 'button';
-    card.className = `mission-card${done ? ' done' : ''}${selected ? ' selected' : ''}`;
-    card.innerHTML = `<div class="mission-title"><span>${esc(m.title)}</span><span style="color:${done ? 'var(--mint)' : selected ? 'var(--cyan)' : 'var(--muted)'};">${done ? 'DONE' : selected ? 'ACTIVE' : 'TODO'}</span></div><div class="mission-desc">${esc(m.short)}</div>`;
-    card.addEventListener('click', () => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `mission-pill${done ? ' done' : ''}${selected ? ' selected' : ''}`;
+    btn.innerHTML = `<span>${done ? '✓' : '○'}</span><span>${esc(m.pill)}</span>`;
+    btn.addEventListener('click', () => {
+      clearSpotlight();
       state.activeMissionId = m.id;
-      state.showHint = false;
       renderMissions();
     });
-    grid.appendChild(card);
+    pills.appendChild(btn);
   }
   $('missions-progress').textContent = `${state.completedMissions.size} / ${MISSIONS.length}`;
   $('badge-swatter').classList.toggle('hidden', state.completedMissions.size < MISSIONS.length);
-  renderWalkthrough();
+
+  const mission = MISSIONS.find(m => m.id === state.activeMissionId) || MISSIONS[0];
+  const isDone = state.completedMissions.has(mission.id);
+  const firstPending = mission.steps.find(s => !state.completedSteps.has(s.id));
+  const nextUnfinishedMission = MISSIONS.find(m => !state.completedMissions.has(m.id));
+
+  const chipsHtml = mission.steps.map((s, idx) => {
+    const stepDone = state.completedSteps.has(s.id);
+    const isNext = firstPending && firstPending.id === s.id;
+    return `<div class="step-chip${stepDone ? ' done' : isNext ? ' next-up' : ''}">
+      <div><strong>${stepDone ? '✓ Done' : `Step ${idx + 1}`}:</strong> ${esc(s.doText)}</div>
+      <div style="color:var(--muted);font-size:11.5px;">${esc(s.watchText)}</div>
+    </div>`;
+  }).join('');
+
+  $('walkthrough-bar').innerHTML = `
+    <div class="walkthrough-top">
+      <div>
+        <strong>${esc(mission.title)}</strong>
+        <span style="color:var(--muted);margin-left:8px;">${esc(mission.why)}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px;">
+        ${!isDone ? '<button type="button" id="btn-spotlight" class="warn" style="padding:4px 10px;font-size:12px;">Spotlight Next Step</button>' : ''}
+      </div>
+    </div>
+    <div class="step-chips">${chipsHtml}</div>
+    ${isDone ? `<div class="takeaway-banner">
+      <span><strong>${esc(mission.takeaway)}</strong></span>
+      ${nextUnfinishedMission ? `<button type="button" id="btn-next-mission" class="primary" style="padding:4px 10px;font-size:12px;">Next: ${esc(nextUnfinishedMission.pill)}</button>` : '<span class="pill live">All 5 Missions Mastered!</span>'}
+    </div>` : ''}
+  `;
+
+  $('btn-spotlight')?.addEventListener('click', spotlightNextStep);
+  $('btn-next-mission')?.addEventListener('click', () => {
+    clearSpotlight();
+    state.activeMissionId = nextUnfinishedMission.id;
+    renderMissions();
+  });
 }
 
 function completeStep(stepId) {
   if (state.completedSteps.has(stepId)) return;
+  clearSpotlight();
   state.completedSteps.add(stepId);
 
   for (const m of MISSIONS) {
@@ -245,17 +332,14 @@ function completeStep(stepId) {
       state.completedMissions.add(m.id);
       playTone('win');
       if (state.completedMissions.size === MISSIONS.length) {
+        burstConfetti();
         showToast('All 5 Missions Complete — Certified Skeeter Swatter unlocked!');
       } else {
-        showToast(`Mission Complete: ${m.title}`);
-        const next = MISSIONS.find(x => !state.completedMissions.has(x.id));
-        if (next) {
-          state.activeMissionId = next.id;
-          state.showHint = false;
-        }
+        showToast(`Mission Complete: ${m.pill}`);
       }
     }
   }
+  saveProgress();
   renderMissions();
 }
 
@@ -271,12 +355,12 @@ function flySkeeter(pathId, color, label, blocked = false) {
   const wingL = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
   wingL.setAttribute('cx', '-4'); wingL.setAttribute('cy', '-5');
   wingL.setAttribute('rx', '6'); wingL.setAttribute('ry', '3');
-  wingL.setAttribute('fill', '#e0f2fe'); wingL.setAttribute('opacity', '0.75');
+  wingL.setAttribute('fill', '#e0f2fe'); wingL.setAttribute('opacity', '0.78');
 
   const wingR = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
   wingR.setAttribute('cx', '4'); wingR.setAttribute('cy', '-5');
   wingR.setAttribute('rx', '6'); wingR.setAttribute('ry', '3');
-  wingR.setAttribute('fill', '#e0f2fe'); wingR.setAttribute('opacity', '0.75');
+  wingR.setAttribute('fill', '#e0f2fe'); wingR.setAttribute('opacity', '0.78');
 
   const body = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
   body.setAttribute('r', '6.5'); body.setAttribute('fill', color);
@@ -324,7 +408,6 @@ function setGate(open) {
   g.classList.toggle('gate-open', open);
   g.classList.toggle('gate-closed', !open);
   $('gate-state-txt').textContent = open ? 'OPEN' : 'CLOSED';
-  $('gate-arm').setAttribute('fill', open ? 'var(--mint)' : 'var(--coral)');
   $('gate-lamp').setAttribute('fill', open ? 'var(--mint)' : 'var(--coral)');
   playTone('gate');
   if (open && state.mode === 'open') completeStep('spoof-1');
@@ -335,20 +418,22 @@ function moveVan(idx, customCoords = null) {
   state.vanIndex = idx;
   $('van-group').setAttribute('transform', `translate(${pt.x}, ${pt.y})`);
   $('van-coords-txt').textContent = customCoords || `Van 07: ${pt.lat.toFixed(4)}, ${pt.lon.toFixed(4)} (${pt.label})`;
+  if (idx === 2) {
+    $('pin-hospital').classList.add('beacon-ping');
+    setTimeout(() => $('pin-hospital').classList.remove('beacon-ping'), 2600);
+  }
 }
 
 function setPowerDisplay(watts) {
   const clamped = Math.max(800, Math.min(7500, watts));
-  const width = Math.round((clamped / 7500) * 116);
-  $('power-bar').setAttribute('width', String(width));
+  $('power-bar').setAttribute('width', String(Math.round((clamped / 7500) * 116)));
   $('power-txt').textContent = `${clamped} W`;
   const active = clamped > 3500;
   document.querySelectorAll('.wh-win').forEach(w => w.setAttribute('fill', active ? '#fbbf24' : '#334155'));
 }
 
 function updateDayNightVisuals() {
-  const h = state.simHour;
-  const m = state.simMinute;
+  const h = state.simHour, m = state.simMinute;
   $('sim-clock').textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   let phase = 'Day', nightOpacity = 0, beamOpacity = 0.12;
   if (h >= 21 || h < 5) { phase = 'Night'; nightOpacity = 0.42; beamOpacity = 0.92; }
@@ -379,7 +464,7 @@ function renderAlerts() {
 
   const list = $('alerts-list');
   if (!count) {
-    list.innerHTML = '<span style="color:var(--muted);">No tactical alerts yet. Drive Van 07 out the gate, retain the router password, or click Play 24h to see how an alert engine separates sensitive leaks from routine noise.</span>';
+    list.innerHTML = '<span style="color:var(--muted);">No tactical alerts yet. Drive Van 07, retain the router password, or hit Play 24h to see how an alert engine separates sensitive leaks from routine noise.</span>';
     return;
   }
   list.innerHTML = '';
@@ -394,6 +479,7 @@ function renderAlerts() {
 function addTactical(id, severity, rule, topic, detail) {
   if (!state.tacticalAlerts.has(id)) {
     state.tacticalAlerts.set(id, { id, severity, rule, topic, detail });
+    markTabNew('alerts');
     renderAlerts();
   }
 }
@@ -403,7 +489,7 @@ function renderSiem() {
   $('siem-last').textContent = state.siemAlerts.length ? `Latest: ${state.siemAlerts[0].ruleId} (Lvl ${state.siemAlerts[0].level})` : 'Rules MQTT-101 to 105';
   const list = $('siem-alerts-list');
   if (!state.siemAlerts.length) {
-    list.innerHTML = '<span style="color:var(--muted);">No SIEM alerts yet. Try Run 6x Brute-Force Spray, nmap mqtt-subscribe, sub "$SYS/#", or spoof a write in Encrypted Port 8883 mode.</span>';
+    list.innerHTML = '<span style="color:var(--muted);">No SIEM alerts yet. Try 6x Brute Force, nmap mqtt-subscribe, sub "$SYS/#", or spoof a write in Encrypted Port 8883 mode.</span>';
     return;
   }
   list.innerHTML = '';
@@ -419,6 +505,7 @@ function fireSiem(ruleId, level, mitre, description) {
   state.siemAlerts.unshift({ ruleId, level, mitre, description, time: nowTime() });
   if (state.siemAlerts.length > 50) state.siemAlerts.length = 50;
   flySkeeter('wire-broker-siem', level >= 8 ? '#fb7185' : '#a78bfa', ruleId, false);
+  markTabNew('siem');
   renderSiem();
 }
 
@@ -441,6 +528,7 @@ function processMessage({ topic, payload, retain = false, kind = 'leak', user = 
     flySkeeter('wire-pub-broker', '#fb7185', 'SPOOF', true);
     appendLog('terminal-log', `<span style="color:var(--coral)">[${ts}] Broker Denied PUBLISH on ${esc(topic)} (Access Control List blocked unauthorized writer)</span>`);
     appendLog('pane-wire', `<span style="color:var(--mint)">[${ts}] TCP 8883 TLSv1.3 Application Data [encrypted] — unauthorized write dropped</span>`);
+    markTabNew('wire');
     fireSiem('MQTT-104', 8, 'T1046', `Access Control List denied publish on ${topic} by unauthorized client`);
     setExplainer('Spoof Bounced Off the Shield', 'Encrypted Port 8883 plus per-device Access Control Lists rejected the spoofed command and raised SIEM rule MQTT-104 (Level 8).', `mosquitto_pub -h 127.0.0.1 -p 8883 --cafile ca.crt -u van7 -P labpass-van7 -t '${topic}' -m '${payload}'`);
     completeStep('harden-3');
@@ -462,6 +550,7 @@ function processMessage({ topic, payload, retain = false, kind = 'leak', user = 
   if (locked) {
     const hex = Array.from({ length: 8 }, () => Math.floor(Math.random() * 256).toString(16).padStart(2, '0')).join(' ');
     appendLog('pane-wire', `<span style="color:var(--muted)">[${ts}]</span> <span style="color:var(--mint)">127.0.0.1:8883 TLSv1.3 Application Data [${hex} ...] (unreadable ciphertext)</span>`);
+    markTabNew('wire');
     completeStep('harden-2');
   } else {
     const portLabel = bridgeLeaky ? '1884 to 1883' : bridgeLocked ? '1884' : '1883';
@@ -508,6 +597,7 @@ function processMessage({ topic, payload, retain = false, kind = 'leak', user = 
       else if (topic.endsWith('/router/config') && payload) {
         state.retainedRouter = true;
         $('router-sub').textContent = 'RETAINED pw!';
+        $('router-bubble').setAttribute('opacity', '1');
         $('broker-retained').textContent = 'Retained store: 1 msg';
       } else if (topic.includes('/power') && /watts/i.test(payload)) {
         try { setPowerDisplay(JSON.parse(payload).watts); } catch {}
@@ -529,7 +619,7 @@ function processMessage({ topic, payload, retain = false, kind = 'leak', user = 
       addTactical('radio', 'medium', 'Radio message bridged to broker', topic, 'Off-grid radio convoy text is readable on the broker.');
     } else if (isWill || (topic.includes('camera') && /offline/i.test(payload))) {
       addTactical('will', 'high', 'Abrupt sensor disconnect (Last Will)', topic, 'Gate camera vanished without DISCONNECT; broker published Last Will offline alert.');
-      completeStep('will-2');
+      if (state.activeTab === 'alerts') completeStep('will-2');
     }
   }, 390);
 
@@ -581,7 +671,7 @@ function setMode(mode) {
     $('outsider-last').textContent = 'Receiving internal topics!';
     $('term-status-pill').textContent = 'Public Edge 1883 (Leaky)';
     $('term-status-pill').className = 'pill warn';
-    setExplainer('Leaky Two-Way Bridge', 'Devices only publish to private port 1884, but topic # both 0 leaks private passwords onto public port 1883. Click Retain Router Password to see it happen.');
+    setExplainer('Leaky Two-Way Bridge', 'Devices only publish to private port 1884, but topic # both 0 leaks private passwords onto public port 1883. Click Retain Password to see it happen.');
   } else {
     $('topology-mode-txt').textContent = 'Locked Outbound Bridge — Only coldroom/+/temperature out 0 crosses to Public 1883';
     $('wire-port-label').textContent = 'Private 1884 (Allowlist Only)';
@@ -594,7 +684,7 @@ function setMode(mode) {
     $('outsider-last').textContent = 'public/northport/temp only';
     $('term-status-pill').textContent = 'Outbound Allowlist Only';
     $('term-status-pill').className = 'pill live';
-    setExplainer('Locked Outbound Bridge', 'Click Retain Router Password (blocked from leaving port 1884), then click Send Cold Room + Heartbeat (only harmless temperature crosses safely).');
+    setExplainer('Locked Outbound Bridge', 'Click Retain Password (blocked from leaving port 1884), then click Cold Room (only harmless temperature crosses safely).');
   }
 }
 
@@ -645,6 +735,7 @@ function driveVanOutGate() {
 function retainRouterPassword() {
   state.retainedRouter = true;
   $('router-sub').textContent = 'RETAINED pw!';
+  $('router-bubble').setAttribute('opacity', '1');
   $('broker-retained').textContent = 'Retained store: 1 msg';
   const cmd = `mosquitto_pub -h 127.0.0.1 -r -t 'hub/router/config' -m '{"ssid":"HUB-OPS-WIFI","password":"Winter2026!"}'`;
   appendLog('terminal-log', `<span style="color:var(--muted)">$ ${esc(cmd)}</span>`);
@@ -697,7 +788,7 @@ function killCameraLastWill() {
     retain: true,
     isWill: true
   });
-  setExplainer('Last Will and Testament Fired', 'Because kill -9 dropped the connection with zero goodbye packet, Mosquitto automatically broadcast the offline alert on behalf of the dead camera.', cmd);
+  setExplainer('Last Will and Testament Fired', 'Because kill -9 dropped the connection with zero goodbye packet, Mosquitto automatically broadcast the offline alert. Open the Alert Engine tab to see it logged!', cmd);
 }
 
 function sendRadioMessage() {
@@ -775,8 +866,7 @@ function tick24h() {
   }
   updateDayNightVisuals();
 
-  const h = state.simHour;
-  const m = state.simMinute;
+  const h = state.simHour, m = state.simMinute;
   const activeShift = h >= 6 && h <= 21;
   const watts = activeShift ? Math.round(6400 + Math.random() * 750) : Math.round(1100 + Math.random() * 320);
   setPowerDisplay(watts);
@@ -789,9 +879,8 @@ function tick24h() {
       user: 'meter1',
       pass: 'labpass-m'
     });
-    if ((h === 6 || h === 18) && !state.vanDriving) {
-      driveVanOutGate();
-    } else if (h === 14 || h === 22) {
+    if ((h === 6 || h === 18) && !state.vanDriving) driveVanOutGate();
+    else if (h === 14 || h === 22) {
       setGate(true);
       processMessage({
         topic: 'hub/gate/north/state',
@@ -800,9 +889,7 @@ function tick24h() {
         pass: 'labpass-gate'
       });
       setTimeout(() => setGate(false), 900);
-    } else {
-      sendNoise();
-    }
+    } else sendNoise();
   }
 }
 
@@ -812,7 +899,7 @@ function togglePlay24h() {
   clearInterval(state.simTimer);
   if (state.playing24h) {
     state.simTimer = setInterval(tick24h, Math.round(1800 / state.speed));
-    setExplainer('24-Hour Hub Simulation Running', 'Watch the day/night cycle, warehouse power jumping at 06:00, van headlights turning on at night, shift gate openings at 06:00/14:00/22:00, and deliveries at 06:00 and 18:00.');
+    setExplainer('24-Hour Hub Simulation Running', 'Watch the day/night cycle, warehouse lights glowing when shift power spikes at 06:00, van headlights turning on at night, gate shifts, and deliveries.');
   }
 }
 
@@ -861,7 +948,7 @@ function runTerminalCommand(raw) {
       setExplainer('Instant Retained Delivery on Connect', 'Nobody published right now — Mosquitto immediately delivered the saved router password the instant the outsider subscribed to #.', trimmed);
       completeStep('leak-2');
     } else {
-      appendLog('terminal-log', '<span style="color:var(--muted)">Connected to 127.0.0.1:1883 subscribed to # (no retained messages stored yet — click Retain Router Password first!).</span>');
+      appendLog('terminal-log', '<span style="color:var(--muted)">Connected to 127.0.0.1:1883 subscribed to # (no retained messages stored yet — click Retain Password first!).</span>');
     }
     return;
   }
@@ -895,8 +982,7 @@ function runTerminalCommand(raw) {
 async function takeStrategicSnapshot() {
   const ids = [...state.tacticalAlerts.keys()].sort();
   const canonical = JSON.stringify({ ids, quietCount: state.quietCount });
-  const bytes = new TextEncoder().encode(canonical);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
   const hash = [...new Uint8Array(digest)].map(b => b.toString(16).padStart(2, '0')).join('');
 
   const box = $('snapshot-box');
@@ -918,14 +1004,14 @@ async function takeStrategicSnapshot() {
 function updateRuntimeBadge() {
   const pill = $('runtime-pill');
   if (state.liveMqttConnected) {
-    pill.textContent = 'Live Local Mosquitto Connected';
+    pill.textContent = 'Live Local Mosquitto';
     pill.className = 'pill live';
   } else if (state.liveServer) {
-    pill.textContent = 'Local Server Ready (Browser Mode)';
+    pill.textContent = 'Local Server Ready';
     pill.className = 'pill warn';
   } else {
-    pill.textContent = 'Interactive Browser Mode';
-    pill.className = 'pill';
+    pill.textContent = 'Browser Mode';
+    pill.className = 'pill cyan';
   }
 }
 
@@ -967,6 +1053,7 @@ async function detectLocalServer() {
 
 // ---------- Reset ----------
 function resetHub() {
+  clearSpotlight();
   state.driveTimers.forEach(clearTimeout);
   state.driveTimers = [];
   clearInterval(state.simTimer);
@@ -988,21 +1075,23 @@ function resetHub() {
   setPowerDisplay(1200);
   updateDayNightVisuals();
   $('router-sub').textContent = 'No retained pw';
+  $('router-bubble').setAttribute('opacity', '0');
   $('broker-retained').textContent = 'Retained store: 0 msgs';
   $('dispatch-last').textContent = 'fleet + gate';
   $('snapshot-box').classList.add('hidden');
   $('terminal-log').innerHTML = '';
   $('pane-wire').innerHTML = '';
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('has-new'));
 
   renderAlerts();
   renderSiem();
   renderMissions();
   setMode(state.mode);
-  appendLog('terminal-log', '<span style="color:var(--muted)">$ mosquitto_sub -h 127.0.0.1 -t "#" -v   # Ready — pick a mission above or type a command below</span>');
+  appendLog('terminal-log', '<span style="color:var(--muted)">$ mosquitto_sub -h 127.0.0.1 -t "#" -v   # Ready — follow Mission 1 above or type a command below</span>');
   appendLog('pane-wire', '<span style="color:var(--muted)">$ sudo tshark -l -i lo -f "tcp port 1883 or tcp port 8883"   # Listening on loopback...</span>');
 }
 
-// ---------- Listeners ----------
+// ---------- Event Listeners ----------
 document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
 $('btn-primer').addEventListener('click', () => $('primer-panel').classList.toggle('hidden'));
 $('btn-close-primer').addEventListener('click', () => $('primer-panel').classList.add('hidden'));
@@ -1020,6 +1109,16 @@ $('btn-aquarium').addEventListener('click', sendFishTank);
 $('btn-reset').addEventListener('click', resetHub);
 $('btn-play-24h').addEventListener('click', togglePlay24h);
 $('btn-snapshot').addEventListener('click', takeStrategicSnapshot);
+
+$('btn-reset-progress').addEventListener('click', () => {
+  clearSpotlight();
+  state.completedSteps.clear();
+  state.completedMissions.clear();
+  state.activeMissionId = 'leak';
+  saveProgress();
+  renderMissions();
+  showToast('Mission progress reset to 0 / 5.');
+});
 
 $('speed-slider').addEventListener('input', e => {
   state.speed = Number(e.target.value);
@@ -1065,7 +1164,7 @@ $('btn-connect-live').addEventListener('click', async () => {
 $('btn-disconnect-live').addEventListener('click', async () => {
   if (!state.liveServer) return;
   await fetch('/api/mqtt/disconnect', { method: 'POST' });
-  showToast('Disconnected from live Mosquitto (Interactive Browser Mode active).');
+  showToast('Disconnected from live Mosquitto (Browser Mode active).');
 });
 
 $('btn-copy-cmd').addEventListener('click', async () => {
@@ -1119,12 +1218,18 @@ document.querySelectorAll('.cmd-presets button').forEach(btn => {
 document.querySelectorAll('.tab-btn').forEach(tab => {
   tab.addEventListener('click', () => {
     const target = tab.dataset.tab;
+    state.activeTab = target;
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
+    tab.classList.remove('has-new');
     $('pane-wire').classList.toggle('hidden', target !== 'wire');
     $('pane-alerts').classList.toggle('hidden', target !== 'alerts');
     $('pane-siem').classList.toggle('hidden', target !== 'siem');
+    if (target === 'alerts' && state.tacticalAlerts.has('will')) {
+      completeStep('will-2');
+    }
   });
 });
 
+loadProgress();
 resetHub();
 void detectLocalServer();

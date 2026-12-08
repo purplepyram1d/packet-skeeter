@@ -118,7 +118,9 @@ test('Public Packet Skeeter HTTP server serves root static assets, /api/status, 
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
     assert.match(html, /Packet Skeeter/);
-    assert.match(html, /60-Second Guide/);
+    assert.match(html, /60-Sec Guide/);
+    assert.match(html, /favicon\.svg/);
+    assert.match(html, /og-preview\.png/);
 
     const statusRes = await fetch(`${url}/api/status`);
     assert.equal(statusRes.status, 200);
@@ -127,13 +129,23 @@ test('Public Packet Skeeter HTTP server serves root static assets, /api/status, 
 
     assert.equal((await fetch(`${url}/styles.css`)).status, 200);
     assert.equal((await fetch(`${url}/app.js`)).status, 200);
+    assert.equal((await fetch(`${url}/favicon.svg`)).status, 200);
+    assert.equal((await fetch(`${url}/og-preview.png`)).status, 200);
     assert.equal((await fetch(`${url}/server.mjs`)).status, 404);
   } finally {
     await app.close();
   }
 
-  // Guardrail: verify zero private Octaris/Capstone/homelab strings appear in public files
-  const files = ['index.html', 'styles.css', 'app.js', 'server.mjs', 'README.md', 'lib/rules.mjs', 'lib/commands.mjs'];
+  // Verify every mission spotlight targetId in app.js exists in index.html
+  const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const appJs = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
+  for (const m of appJs.matchAll(/targetId:\s*'([^']+)'/g)) {
+    const id = m[1];
+    assert.ok(indexHtml.includes(`id="${id}"`), `Missing spotlight target id="${id}" in index.html`);
+  }
+
+  // Guardrail: verify zero private references appear in public files
+  const files = ['index.html', 'styles.css', 'app.js', 'server.mjs', 'README.md', 'favicon.svg', 'lib/rules.mjs', 'lib/commands.mjs'];
   const privatePattern = /octaris|capstone|klaipeda|latvia|siem01|10\.10\.10\.|operator2|attackbox|red_admin|wazuh|digitraffic|matthew\s+hart/i;
   for (const rel of files) {
     const text = fs.readFileSync(new URL(`../${rel}`, import.meta.url), 'utf8');

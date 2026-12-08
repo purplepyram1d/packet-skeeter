@@ -14,7 +14,9 @@ const STATIC_ALLOWLIST = new Map([
   ['/', { file: 'index.html', mime: 'text/html; charset=utf-8' }],
   ['/index.html', { file: 'index.html', mime: 'text/html; charset=utf-8' }],
   ['/styles.css', { file: 'styles.css', mime: 'text/css; charset=utf-8' }],
-  ['/app.js', { file: 'app.js', mime: 'application/javascript; charset=utf-8' }]
+  ['/app.js', { file: 'app.js', mime: 'application/javascript; charset=utf-8' }],
+  ['/favicon.svg', { file: 'favicon.svg', mime: 'image/svg+xml' }],
+  ['/og-preview.png', { file: 'og-preview.png', mime: 'image/png' }]
 ]);
 
 export function createPacketSkeeterServer({

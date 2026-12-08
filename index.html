@@ -4,21 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Packet Skeeter — Interactive MQTT Security Visualizer</title>
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <meta name="description" content="Learn MQTT security visually. Watch animated Internet of Things devices, brokers, wires, terminals, packet captures, and security alerts react together in your browser or on localhost Mosquitto." />
   <meta property="og:title" content="Packet Skeeter — Interactive MQTT Security Visualizer" />
-  <meta property="og:description" content="Cisco Packet Tracer meets Mosquitto: learn MQTT pub/sub, wildcards, retained passwords, spoofing, Last Will and Testament, Transport Layer Security, and broker bridging visually." />
+  <meta property="og:description" content="Cisco Packet Tracer meets Mosquitto: learn MQTT publish/subscribe, wildcards, retained passwords, spoofing, Last Will and Testament, Transport Layer Security, and broker bridging visually." />
   <meta property="og:type" content="website" />
+  <meta property="og:image" content="./og-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Packet Skeeter — Interactive MQTT Security Visualizer" />
+  <meta name="twitter:description" content="An interactive visual playground for learning how MQTT works, how open brokers leak data, and how defenders lock them down." />
+  <meta name="twitter:image" content="./og-preview.png" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <div class="app-shell">
 
-    <!-- Top Header -->
+    <!-- Slim 1-Row Top Navbar -->
     <header class="topbar">
       <div class="topbar-row">
         <div class="brand">
           <div id="mascot-btn" class="mascot-badge" title="Click Skeeter for a friendly buzz!">
-            <svg width="38" height="38" viewBox="0 0 48 48" aria-hidden="true">
+            <svg width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
               <ellipse cx="14" cy="18" rx="9" ry="5" transform="rotate(-24 14 18)" fill="#38bdf8" opacity="0.45" stroke="#38bdf8" stroke-width="1.5" />
               <ellipse cx="34" cy="18" rx="9" ry="5" transform="rotate(24 34 18)" fill="#38bdf8" opacity="0.45" stroke="#38bdf8" stroke-width="1.5" />
               <ellipse cx="24" cy="27" rx="7" ry="10" fill="#a78bfa" stroke="#eef2ff" stroke-width="1.5" />
@@ -37,351 +43,364 @@
           <div>
             <h1>
               Packet Skeeter
-              <span id="runtime-pill" class="pill">Interactive Browser Mode</span>
+              <span id="runtime-pill" class="pill cyan">Browser Mode</span>
               <span id="badge-swatter" class="pill live hidden">Certified Skeeter Swatter</span>
             </h1>
-            <p class="tagline">An interactive visual playground for learning how MQTT works, how open brokers leak data, and how defenders lock them down.</p>
+            <p class="tagline">Visual MQTT security playground — see sensors, brokers, wires, terminals, packet captures, and alerts react live.</p>
           </div>
         </div>
 
         <div class="header-controls">
-          <button type="button" id="btn-primer" class="mint">New to MQTT? 60-Second Guide</button>
-          <button type="button" id="btn-live-drawer">Local Mosquitto Mode</button>
+          <button type="button" id="btn-primer" class="mint">New to MQTT? 60-Sec Guide</button>
+          <button type="button" id="btn-live-drawer">Local Mosquitto</button>
           <button type="button" id="btn-sound" title="Toggle subtle synth sound effects">Sound: Off</button>
           <button type="button" id="btn-theme" title="Toggle light and dark theme">Theme: Dark</button>
         </div>
       </div>
 
-      <!-- Collapsible 60-Second MQTT Beginner Primer -->
+      <!-- Collapsible 60-Second Beginner Primer -->
       <div id="primer-panel" class="primer-panel hidden">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-          <strong>MQTT in 60 Seconds — Read This First If You Have Never Heard of MQTT</strong>
+          <strong>MQTT in 60 Seconds — Everything You Need Before Starting Mission 1</strong>
           <button type="button" id="btn-close-primer" style="padding:3px 9px;font-size:11.5px;">Hide Guide</button>
         </div>
         <div class="primer-grid">
           <div class="primer-card">
             <strong>1. Publisher, Broker, Subscriber</strong>
-            <span>Small devices (trackers, gates, sensors) never talk directly to each other. They send short messages to one central server called a broker (such as Mosquitto), which forwards copies to every subscriber that asked for them.</span>
+            <span>Devices (vans, gates, sensors) send short messages to one central server called a broker (such as Mosquitto). The broker forwards copies to every subscriber that asked for them.</span>
           </div>
           <div class="primer-card">
             <strong>2. Topics and Wildcards (# and +)</strong>
-            <span>Every message carries a folder-style label called a topic, like hub/fleet/van-07/gps. Subscribing to the hash wildcard (#) asks the broker for every message on the server. The plus sign (+) matches one level.</span>
+            <span>Every message carries a folder-style label like hub/fleet/van-07/gps. Subscribing to # asks for every message on the broker; + matches one level.</span>
           </div>
           <div class="primer-card">
             <strong>3. Why Open Brokers Leak</strong>
-            <span>MQTT was designed in 1999 for trusted private networks, so passwords and encryption are optional. On an open port 1883 broker, any stranger who subscribes to # sees everything and can even spoof fake messages.</span>
+            <span>MQTT was designed in 1999 for trusted private networks, so passwords and encryption are optional. On open port 1883, any stranger subscribing to # reads everything and can even spoof commands.</span>
           </div>
           <div class="primer-card">
-            <strong>4. Retained Messages</strong>
-            <span>When a device publishes with the retain flag (-r), the broker saves that message and hands it immediately to every new subscriber on connect — even if the device is currently silent.</span>
+            <strong>4. Retained Messages (-r)</strong>
+            <span>When a device publishes with retain (-r), the broker saves that message and hands it immediately to every new subscriber on connect — even while the device is silent.</span>
           </div>
           <div class="primer-card">
             <strong>5. Last Will and Testament</strong>
-            <span>A device can hand the broker a pre-written offline alert when it connects. If the device vanishes abruptly without sending DISCONNECT (power cut or kill -9), the broker broadcasts that alert automatically.</span>
+            <span>A device registers an offline alert when it connects. If it vanishes abruptly without sending DISCONNECT (power cut or kill -9), the broker publishes that alert automatically.</span>
           </div>
           <div class="primer-card">
             <strong>6. How Defenders Lock It Down</strong>
-            <span>Disable anonymous access, close plain port 1883, require Transport Layer Security encryption on port 8883, enforce per-device Access Control Lists, monitor broker logs, and lock down bridges to outbound allowlists.</span>
+            <span>Disable anonymous logins, close plain port 1883, enforce Transport Layer Security on port 8883, apply per-device Access Control Lists, monitor broker logs, and lock bridges to outbound allowlists.</span>
           </div>
         </div>
       </div>
 
-      <!-- Collapsible Local Mosquitto Connection Bar (for people running node server.mjs locally) -->
+      <!-- Collapsible Optional Local Mosquitto Drawer -->
       <div id="live-drawer" class="live-drawer">
-        <span><strong>Optional Local Mosquitto Mode:</strong> Clone this repo and run <span class="mono">node server.mjs</span> to wire this visual directly to your own localhost Mosquitto broker on 127.0.0.1.</span>
+        <span><strong>Optional Local Mosquitto Mode:</strong> Clone this repo and run <span class="mono">node server.mjs</span> to connect this visual directly to your own localhost Mosquitto broker on 127.0.0.1.</span>
         <input id="live-host" type="text" value="127.0.0.1" aria-label="Mosquitto host" />
         <input id="live-port" type="number" value="1883" aria-label="Mosquitto port" style="width:82px" />
         <button type="button" id="btn-connect-live" class="mint">Connect Live Broker</button>
         <button type="button" id="btn-disconnect-live">Disconnect</button>
         <span id="live-status-text" class="mono" style="color:var(--muted);">Running standalone in your browser (zero install required).</span>
       </div>
+    </header>
 
-      <!-- Broker Posture & 24-Hour Simulation Clock -->
-      <div class="toolbar">
-        <div class="btn-group" role="group" aria-label="Broker security posture">
-          <button type="button" data-mode="open" class="mode-btn active-mode">1. Open Port 1883 (Plain)</button>
-          <button type="button" data-mode="locked" class="mode-btn">2. Encrypted Port 8883 + Access Control List</button>
-          <button type="button" data-mode="bridge-leaky" class="mode-btn">3. Leaky Bridge (1884 to 1883)</button>
-          <button type="button" data-mode="bridge-locked" class="mode-btn">4. Locked Outbound Bridge</button>
+    <!-- Sleek Compact Guided Mission Ribbon -->
+    <section class="mission-dock" aria-label="Guided learning missions">
+      <div class="mission-strip-row">
+        <div class="mission-pills" id="mission-pills"></div>
+        <div style="display:flex;align-items:center;gap:8px;font-size:12px;">
+          <span style="color:var(--muted);">Progress: <strong id="missions-progress" style="color:var(--ink);">0 / 5</strong></span>
+          <button type="button" id="btn-reset-progress" style="padding:3px 9px;font-size:11.5px;">Reset Missions</button>
+        </div>
+      </div>
+      <div id="walkthrough-bar" class="walkthrough-bar"></div>
+    </section>
+
+    <!-- Front-and-Center Stage: Northport Logistics Hub Diorama + Wire Topology + Control Deck -->
+    <section class="stage-card">
+      <div class="stage-top-bar">
+        <div class="posture-switch" role="group" aria-label="Broker security posture">
+          <button type="button" id="mode-open" data-mode="open" class="mode-btn active-mode">1. Open Port 1883</button>
+          <button type="button" id="mode-locked" data-mode="locked" class="mode-btn">2. Encrypted Port 8883 + Access Control List</button>
+          <button type="button" id="mode-bridge-leaky" data-mode="bridge-leaky" class="mode-btn">3. Leaky Bridge (1884 to 1883)</button>
+          <button type="button" id="mode-bridge-locked" data-mode="bridge-locked" class="mode-btn">4. Locked Outbound Bridge</button>
+        </div>
+        <div class="legend">
+          <span class="legend-item"><span class="dot" style="background:var(--coral)"></span>Sensitive Leak</span>
+          <span class="legend-item"><span class="dot" style="background:var(--mint)"></span>Encrypted (8883)</span>
+          <span class="legend-item"><span class="dot" style="background:var(--amber)"></span>Last Will / Bridge</span>
+          <span class="legend-item"><span class="dot" style="background:var(--muted)"></span>Routine Noise</span>
+        </div>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="stage-svg" viewBox="0 0 1200 470" role="img" aria-label="Animated Northport Logistics Hub and MQTT Packet Wire Topology">
+          <defs>
+            <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#0a2540" />
+              <stop offset="100%" stop-color="#123a5e" />
+            </linearGradient>
+            <linearGradient id="headlightGrad" x1="0" y1="0.5" x2="1" y2="0.5">
+              <stop offset="0%" stop-color="#fde047" stop-opacity="0.58" />
+              <stop offset="100%" stop-color="#fde047" stop-opacity="0" />
+            </linearGradient>
+            <linearGradient id="coneGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#34d399" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#34d399" stop-opacity="0.02" />
+            </linearGradient>
+            <pattern id="gateStripes" width="8" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+              <rect width="8" height="5" fill="#fb7185" />
+              <rect y="5" width="8" height="5" fill="#ffffff" />
+            </pattern>
+          </defs>
+
+          <!-- Compound Yard -->
+          <rect x="12" y="10" width="490" height="238" rx="12" fill="var(--grass)" stroke="var(--border)" stroke-width="2" />
+          <rect x="20" y="18" width="474" height="170" rx="8" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="8 5" />
+
+          <!-- Harbor Water Strip -->
+          <rect x="14" y="194" width="486" height="52" rx="8" fill="url(#seaGrad)" />
+          <path d="M 28 212 Q 55 206 82 212 T 136 212 T 190 212 T 244 212 T 298 212 T 352 212 T 406 212 T 460 212" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.6" />
+          <text x="26" y="236" font-size="11.5" fill="#93c5fd" opacity="0.85">Northport Harbor (Public Maritime Telemetry Stream)</text>
+
+          <!-- Drifting Cargo Ship -->
+          <g id="ship-group">
+            <path d="M 0 0 L 42 0 L 50 -7 L 6 -7 Z" fill="#f59e0b" />
+            <rect x="10" y="-13" width="12" height="6" fill="#38bdf8" />
+            <rect x="24" y="-15" width="9" height="8" fill="#e2e8f0" />
+            <text x="-2" y="-19" font-size="10.5" fill="#bae6fd">MV HORIZON</text>
+          </g>
+
+          <!-- Delivery Road -->
+          <rect x="502" y="72" width="684" height="68" rx="8" fill="var(--asphalt)" stroke="var(--border)" stroke-width="1.5" />
+          <line x1="516" y1="106" x2="1174" y2="106" stroke="var(--amber)" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="14 12" />
+          <text x="518" y="62" class="svg-sub">Delivery Route North — Nearby Landmarks Within 2 Kilometers</text>
+
+          <!-- Landmark Pins -->
+          <g id="pin-hospital" transform="translate(680, 170)">
+            <circle class="beacon-ring" cx="0" cy="-16" r="10" fill="none" stroke="#fb7185" stroke-width="2.2" />
+            <circle cx="0" cy="-16" r="10" fill="var(--amber)" opacity="0.2" />
+            <circle cx="0" cy="-16" r="5" fill="var(--amber)" />
+            <text x="-44" y="4" class="svg-title">City Hospital</text>
+            <text x="-46" y="20" class="svg-sub">47.612, -122.332</text>
+          </g>
+          <g id="pin-hotel" transform="translate(885, 170)">
+            <circle cx="0" cy="-16" r="10" fill="var(--amber)" opacity="0.2" />
+            <circle cx="0" cy="-16" r="5" fill="var(--amber)" />
+            <text x="-44" y="4" class="svg-title">Harbor Hotel</text>
+            <text x="-46" y="20" class="svg-sub">47.624, -122.345</text>
+          </g>
+          <g id="pin-terminal" transform="translate(1090, 170)">
+            <circle cx="0" cy="-16" r="10" fill="var(--amber)" opacity="0.2" />
+            <circle cx="0" cy="-16" r="5" fill="var(--amber)" />
+            <text x="-48" y="4" class="svg-title">Ferry Terminal</text>
+            <text x="-46" y="20" class="svg-sub">47.636, -122.358</text>
+          </g>
+
+          <text x="30" y="38" class="svg-title">Northport Logistics Hub (Click Any Device)</text>
+
+          <!-- Main Warehouse + Power Meter -->
+          <g id="dev-warehouse" class="clickable-device" transform="translate(30, 50)">
+            <rect x="0" y="0" width="136" height="64" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6" />
+            <rect class="wh-win" x="10" y="10" width="18" height="12" rx="2" fill="#334155" />
+            <rect class="wh-win" x="34" y="10" width="18" height="12" rx="2" fill="#334155" />
+            <rect class="wh-win" x="58" y="10" width="18" height="12" rx="2" fill="#334155" />
+            <rect x="88" y="8" width="38" height="16" rx="2" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1" />
+            <line x1="101" y1="8" x2="101" y2="24" stroke="#93c5fd" stroke-width="0.8" />
+            <line x1="114" y1="8" x2="114" y2="24" stroke="#93c5fd" stroke-width="0.8" />
+            <text x="10" y="39" class="svg-title">Hub Power</text>
+            <rect x="10" y="46" width="116" height="8" rx="4" fill="var(--bg)" />
+            <rect id="power-bar" x="10" y="46" width="24" height="8" rx="4" fill="var(--amber)" />
+            <text id="power-txt" x="80" y="39" class="svg-sub">1200 W</text>
+          </g>
+
+          <!-- Office Wi-Fi Router + Floating Retained Password Bubble -->
+          <g id="dev-router" class="clickable-device" transform="translate(178, 50)">
+            <rect x="0" y="0" width="112" height="64" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6" />
+            <line x1="22" y1="24" x2="18" y2="10" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" />
+            <line x1="38" y1="24" x2="42" y2="10" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" />
+            <rect x="14" y="22" width="32" height="12" rx="3" fill="var(--surface-2)" stroke="var(--cyan)" stroke-width="1.2" />
+            <circle cx="22" cy="28" r="2" fill="var(--mint)" />
+            <circle cx="30" cy="28" r="2" fill="var(--amber)" />
+            <text x="52" y="26" class="svg-title">Router</text>
+            <text id="router-sub" x="10" y="52" class="svg-sub">No retained pw</text>
+            <!-- Floating retained leak bubble -->
+            <g id="router-bubble" opacity="0" transform="translate(-8, -28)">
+              <rect x="0" y="0" width="128" height="22" rx="6" fill="#fb7185" />
+              <text x="8" y="15" font-size="11" font-weight="700" fill="#ffffff">RETAINED: Winter2026!</text>
+            </g>
+          </g>
+
+          <!-- Cold Room -->
+          <g id="dev-coldroom" class="clickable-device" transform="translate(30, 124)">
+            <rect x="0" y="0" width="102" height="58" rx="8" fill="var(--surface)" stroke="#38bdf8" stroke-width="1.4" />
+            <text x="10" y="22" class="svg-title">Cold Room</text>
+            <text id="coldroom-txt" x="10" y="43" class="svg-sub">2.6°C · quiet</text>
+          </g>
+
+          <!-- Smart Fish Tank with Rising Bubbles -->
+          <g id="dev-aquarium" class="clickable-device" transform="translate(142, 124)">
+            <rect x="0" y="0" width="104" height="58" rx="8" fill="#0b2942" stroke="#38bdf8" stroke-width="1.4" />
+            <text x="8" y="18" font-size="11.5" font-weight="700" fill="#bae6fd">Fish Tank</text>
+            <circle class="bubble" cx="84" cy="40" r="2.2" fill="#7dd3fc" />
+            <circle class="bubble b2" cx="76" cy="42" r="1.6" fill="#bae6fd" />
+            <g id="fish-group">
+              <ellipse cx="0" cy="0" rx="7" ry="4" fill="#fb923c" />
+              <polygon points="-6,0 -12,-4 -12,4" fill="#fb923c" />
+              <circle cx="3" cy="-1" r="1" fill="#0f111a" />
+            </g>
+            <text id="aqua-txt" x="8" y="51" font-size="11" fill="#7dd3fc">24.8°C · quiet</text>
+          </g>
+
+          <!-- Off-Grid Radio Mesh Tower -->
+          <g id="dev-radio" class="clickable-device" transform="translate(256, 124)">
+            <rect x="0" y="0" width="96" height="58" rx="8" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.4" />
+            <circle class="radio-wave" cx="76" cy="20" r="8" fill="none" stroke="var(--violet)" stroke-width="1.8" />
+            <line x1="76" y1="20" x2="76" y2="48" stroke="var(--violet)" stroke-width="2" />
+            <line x1="68" y1="48" x2="84" y2="48" stroke="var(--violet)" stroke-width="2" />
+            <circle cx="76" cy="18" r="3" fill="var(--violet)" />
+            <text x="8" y="24" class="svg-title">Radio</text>
+            <text x="8" y="42" class="svg-sub">Mesh GW</text>
+          </g>
+
+          <!-- Gate Security Camera -->
+          <g id="dev-camera" class="clickable-device" transform="translate(362, 124)">
+            <polygon id="cam-cone" points="94,16 142,-16 142,46" fill="url(#coneGrad)" />
+            <rect id="cam-box" x="0" y="0" width="114" height="58" rx="8" fill="var(--surface)" stroke="var(--mint)" stroke-width="1.8" />
+            <circle id="cam-led" cx="98" cy="16" r="5" fill="var(--mint)" />
+            <text x="10" y="22" class="svg-title">Gate Cam</text>
+            <text id="cam-status-txt" x="10" y="43" class="svg-sub">Online (Will)</text>
+            <g id="cam-dead-fx" opacity="0">
+              <text x="80" y="22" font-size="15" font-weight="800" fill="var(--coral)">X_X</text>
+            </g>
+          </g>
+
+          <!-- Striped Red-and-White North Gate Barrier -->
+          <g id="gate-assembly" class="clickable-device gate-closed" transform="translate(476, 68)">
+            <rect x="-12" y="-22" width="28" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+            <circle id="gate-lamp" cx="2" cy="-12" r="5" fill="var(--coral)" />
+            <rect x="-8" y="2" width="20" height="72" rx="4" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5" />
+            <rect id="gate-arm" x="0" y="6" width="8" height="62" rx="3" fill="url(#gateStripes)" stroke="#0f111a" stroke-width="0.8" />
+            <text x="-58" y="-30" class="svg-title">North Gate</text>
+            <text id="gate-state-txt" x="-42" y="92" class="svg-sub">CLOSED</text>
+          </g>
+
+          <!-- Night Ambient Overlay -->
+          <rect id="night-overlay" class="night-overlay" x="12" y="10" width="1174" height="238" rx="12" fill="#020617" />
+
+          <!-- Delivery Van 07 -->
+          <g id="van-group" class="clickable-device" transform="translate(308, 82)">
+            <polygon id="van-beams" points="86,6 165,-10 165,48 86,34" fill="url(#headlightGrad)" opacity="0.2" />
+            <rect x="0" y="2" width="88" height="38" rx="8" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="1.5" />
+            <rect x="64" y="7" width="18" height="28" rx="3" fill="#0f172a" opacity="0.8" />
+            <circle cx="34" cy="21" r="4" fill="#fbbf24" />
+            <circle cx="20" cy="41" r="5.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5" />
+            <circle cx="68" cy="41" r="5.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="8" y="25" font-size="11.5" font-weight="800" fill="#ffffff">VAN 07</text>
+          </g>
+          <text id="van-coords-txt" x="518" y="200" class="svg-sub">Van 07 at Hub Yard (47.6062, -122.3321)</text>
+
+          <!-- BOTTOM HALF: PACKET SKEETER WIRE TOPOLOGY -->
+          <rect x="12" y="260" width="1174" height="202" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.6" />
+          <text x="28" y="282" class="svg-title">Live MQTT Circuit Wires (Winged Skeeter Packets Buzz From Publishers Through the Broker)</text>
+          <text id="topology-mode-txt" x="625" y="282" class="svg-sub">Open Port 1883 — Plain text, outsider subscribed to #</text>
+
+          <path id="wire-pub-broker" d="M 192 361 L 395 361" class="wire glow" />
+          <path id="wire-broker-dispatch" d="M 635 331 L 875 301" class="wire" />
+          <path id="wire-broker-alerts" d="M 635 352 L 875 346" class="wire glow" />
+          <path id="wire-broker-siem" d="M 635 372 L 875 391" class="wire" />
+          <path id="wire-broker-outsider" d="M 635 392 L 875 436" class="wire dashed" />
+
+          <text id="wire-port-label" x="230" y="348" class="svg-sub">Port 1883 (Plain Text)</text>
+          <text id="wire-outsider-label" x="688" y="442" class="svg-sub">Subscribed to # (Open)</text>
+
+          <!-- Hub Publishers -->
+          <g transform="translate(26, 320)">
+            <rect x="0" y="0" width="166" height="82" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
+            <text x="14" y="25" class="svg-title">Hub Devices</text>
+            <text x="14" y="45" class="svg-sub">8 MQTT Publishers</text>
+            <text x="14" y="65" class="svg-sub">mosquitto_pub</text>
+          </g>
+
+          <!-- Mosquitto Broker + Emerald Shield -->
+          <g transform="translate(395, 310)">
+            <rect id="shield-dome" class="shield-dome" x="-10" y="-10" width="260" height="122" rx="16" fill="rgba(52,211,153,0.1)" stroke="#34d399" stroke-width="2.4" stroke-dasharray="6 4" />
+            <rect id="broker-rect" x="0" y="0" width="240" height="102" rx="12" fill="var(--surface)" stroke="var(--cyan)" stroke-width="2.2" />
+            <text id="broker-title" x="14" y="26" class="svg-title">Mosquitto Broker</text>
+            <text id="broker-addr" x="14" y="47" class="svg-sub">127.0.0.1 : 1883 (Open)</text>
+            <text id="broker-retained" x="14" y="67" class="svg-sub">Retained store: 0 msgs</text>
+            <text id="broker-will" x="14" y="87" class="svg-sub">Last Will armed: cam-gate</text>
+          </g>
+
+          <!-- Receiver Nodes -->
+          <g transform="translate(878, 282)">
+            <rect x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
+            <text x="12" y="22" class="svg-title">Dispatch Console</text>
+            <text id="dispatch-last" x="136" y="22" class="svg-sub">fleet + gate</text>
+          </g>
+
+          <g transform="translate(878, 327)">
+            <rect x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--cyan)" stroke-width="1.6" />
+            <text x="12" y="22" class="svg-title">Alert Engine</text>
+            <text id="alerts-last" x="136" y="22" class="svg-sub">0 alerts | 0 quiet</text>
+          </g>
+
+          <g transform="translate(878, 372)">
+            <rect x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.5" />
+            <text x="12" y="22" class="svg-title">SIEM Audit Logs</text>
+            <text id="siem-last" x="136" y="22" class="svg-sub">Rules MQTT-101 to 105</text>
+          </g>
+
+          <g transform="translate(878, 417)">
+            <rect id="outsider-rect" x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--coral)" stroke-width="1.8" />
+            <text id="outsider-title" x="12" y="22" class="svg-title">Outsider (#)</text>
+            <text id="outsider-last" x="136" y="22" class="svg-sub">Listening silently</text>
+          </g>
+
+          <g id="packet-layer"></g>
+          <g id="confetti-layer"></g>
+        </svg>
+      </div>
+
+      <!-- Clean Categorized Control Deck right under the Diorama -->
+      <div class="control-deck">
+        <div class="deck-group">
+          <span class="deck-label">Hub:</span>
+          <button type="button" id="btn-drive" class="primary">Drive Van 07</button>
+          <button type="button" id="btn-router">Retain Password</button>
+          <button type="button" id="btn-radio">Radio Mesh</button>
+          <button type="button" id="btn-noise">Cold Room</button>
+          <button type="button" id="btn-aquarium" class="aquarium">Fish Tank</button>
+        </div>
+
+        <div class="deck-group">
+          <span class="deck-label">Test:</span>
+          <button type="button" id="btn-spoof" class="danger">Spoof Gate Closed</button>
+          <button type="button" id="btn-kill-cam" class="warn">Kill Camera (Last Will)</button>
+          <button type="button" id="btn-bruteforce" class="danger">6x Brute Force</button>
         </div>
 
         <div class="clock-box">
-          <span>24-Hour Hub Sim:</span>
           <span id="sim-clock" class="mono clock-readout">05:55</span>
           <span id="day-badge" class="pill">Dawn</span>
-          <button type="button" id="btn-play-24h" class="primary">Play 24h</button>
-          <label style="display:inline-flex;align-items:center;gap:5px;color:var(--muted);">
-            Speed
-            <input id="speed-slider" type="range" min="1" max="4" step="1" value="2" style="width:68px;" />
-            <span id="speed-label" class="mono">2x</span>
-          </label>
+          <button type="button" id="btn-play-24h" class="mint" style="padding:4px 9px;">Play 24h</button>
+          <input id="speed-slider" type="range" min="1" max="4" step="1" value="2" style="width:54px;" aria-label="Simulation speed" />
+          <span id="speed-label" class="mono">2x</span>
+          <button type="button" id="btn-reset" style="padding:4px 8px;">Reset</button>
         </div>
       </div>
-
-      <!-- Action Buttons -->
-      <div class="btn-group" style="padding-top:4px;">
-        <button type="button" id="btn-drive" class="primary">Drive Van 07 Out Gate</button>
-        <button type="button" id="btn-router">Retain Router Password</button>
-        <button type="button" id="btn-spoof" class="danger">Spoof Gate Closed</button>
-        <button type="button" id="btn-kill-cam" class="warn">Kill Camera (Last Will)</button>
-        <button type="button" id="btn-radio">Send Radio Mesh Message</button>
-        <button type="button" id="btn-bruteforce" class="danger">Run 6x Brute-Force Spray</button>
-        <button type="button" id="btn-noise">Send Cold Room + Heartbeat</button>
-        <button type="button" id="btn-aquarium" class="aquarium">Smart Fish Tank (Noise)</button>
-        <button type="button" id="btn-reset" style="margin-left:auto;">Reset Hub</button>
-      </div>
-    </header>
-
-    <!-- 5 Interactive Guided Missions + Step-by-Step Walkthrough -->
-    <section class="missions-bar" aria-label="Interactive guided learning missions">
-      <div class="missions-head">
-        <strong>Guided Learning Missions (<span id="missions-progress">0 / 5</span> completed)</strong>
-        <span style="color:var(--muted);font-size:12px;">How missions work: click any mission card below to view its step-by-step walkthrough. Steps turn green automatically as you perform them.</span>
-      </div>
-      <div class="missions-grid" id="missions-grid"></div>
-      <div id="walkthrough-box" class="walkthrough-box"></div>
     </section>
 
-    <!-- Plain-Language What-Just-Happened Banner -->
+    <!-- What Just Happened Live Explainer -->
     <div id="explainer" class="explainer">
       <div>
         <strong>What Just Happened:</strong>
-        <span style="color:var(--muted);"> Follow Mission 1 above or press <strong>Drive Van 07 Out Gate</strong> to watch glowing skeeter packets buzz across the wire into the terminal, packet sniffer, alert engine, and SIEM logs.</span>
+        <span style="color:var(--muted);"> Follow the active mission above (click <strong>Spotlight Next Step</strong> if you want the exact button highlighted!) or click any device inside the compound.</span>
       </div>
       <button type="button" id="btn-copy-cmd" class="mono" style="font-size:11.5px;">Copy Real Mosquitto Command</button>
     </div>
 
-    <!-- Animated Hub Diorama + Wire Topology -->
-    <section class="stage-card">
-      <div class="stage-header">
-        <strong>Northport Logistics Hub Diorama and Live MQTT Wire Topology</strong>
-        <div class="legend">
-          <span class="legend-item"><span class="dot" style="background:var(--coral)"></span>Sensitive Leak</span>
-          <span class="legend-item"><span class="dot" style="background:var(--mint)"></span>Encrypted (Port 8883)</span>
-          <span class="legend-item"><span class="dot" style="background:var(--amber)"></span>Last Will / Bridge</span>
-          <span class="legend-item"><span class="dot" style="background:var(--muted)"></span>Routine Noise (Quiet)</span>
-        </div>
-      </div>
-
-      <svg id="stage-svg" viewBox="0 0 1200 475" role="img" aria-label="Animated Northport Logistics Hub and MQTT Packet Wire Topology">
-        <defs>
-          <linearGradient id="seaGrad" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#0a2540" />
-            <stop offset="100%" stop-color="#123a5e" />
-          </linearGradient>
-          <linearGradient id="headlightGrad" x1="0" y1="0.5" x2="1" y2="0.5">
-            <stop offset="0%" stop-color="#fde047" stop-opacity="0.55" />
-            <stop offset="100%" stop-color="#fde047" stop-opacity="0" />
-          </linearGradient>
-          <linearGradient id="coneGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#34d399" stop-opacity="0.32" />
-            <stop offset="100%" stop-color="#34d399" stop-opacity="0.02" />
-          </linearGradient>
-        </defs>
-
-        <!-- Compound Yard -->
-        <rect x="12" y="10" width="490" height="240" rx="12" fill="var(--grass)" stroke="var(--border)" stroke-width="2" />
-        <rect x="20" y="18" width="474" height="172" rx="8" fill="none" stroke="var(--border)" stroke-width="1.5" stroke-dasharray="8 5" />
-
-        <!-- Harbor Water Strip -->
-        <rect x="14" y="196" width="486" height="52" rx="8" fill="url(#seaGrad)" />
-        <path d="M 28 214 Q 55 208 82 214 T 136 214 T 190 214 T 244 214 T 298 214 T 352 214 T 406 214 T 460 214" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="1.6" />
-        <text x="26" y="238" font-size="11.5" fill="#93c5fd" opacity="0.85">Northport Harbor (Public Maritime Telemetry Stream)</text>
-
-        <!-- Drifting Cargo Ship -->
-        <g id="ship-group">
-          <path d="M 0 0 L 42 0 L 50 -7 L 6 -7 Z" fill="#f59e0b" />
-          <rect x="10" y="-13" width="12" height="6" fill="#38bdf8" />
-          <rect x="24" y="-15" width="9" height="8" fill="#e2e8f0" />
-          <text x="-2" y="-19" font-size="10.5" fill="#bae6fd">MV HORIZON</text>
-        </g>
-
-        <!-- Road extending out North Gate -->
-        <rect x="502" y="72" width="684" height="68" rx="8" fill="var(--asphalt)" stroke="var(--border)" stroke-width="1.5" />
-        <line x1="516" y1="106" x2="1174" y2="106" stroke="var(--amber)" stroke-opacity="0.5" stroke-width="2" stroke-dasharray="14 12" />
-        <text x="518" y="62" class="svg-sub">Delivery Route North — Nearby Landmarks Within 2 Kilometers</text>
-
-        <!-- Landmark Pins -->
-        <g transform="translate(680, 170)">
-          <circle cx="0" cy="-16" r="10" fill="var(--amber)" opacity="0.2" />
-          <circle cx="0" cy="-16" r="5" fill="var(--amber)" />
-          <text x="-44" y="4" class="svg-title">City Hospital</text>
-          <text x="-46" y="20" class="svg-sub">47.612, -122.332</text>
-        </g>
-        <g transform="translate(885, 170)">
-          <circle cx="0" cy="-16" r="10" fill="var(--amber)" opacity="0.2" />
-          <circle cx="0" cy="-16" r="5" fill="var(--amber)" />
-          <text x="-44" y="4" class="svg-title">Harbor Hotel</text>
-          <text x="-46" y="20" class="svg-sub">47.624, -122.345</text>
-        </g>
-        <g transform="translate(1090, 170)">
-          <circle cx="0" cy="-16" r="10" fill="var(--amber)" opacity="0.2" />
-          <circle cx="0" cy="-16" r="5" fill="var(--amber)" />
-          <text x="-48" y="4" class="svg-title">Ferry Terminal</text>
-          <text x="-46" y="20" class="svg-sub">47.636, -122.358</text>
-        </g>
-
-        <text x="30" y="38" class="svg-title">Northport Logistics Hub (Click Any Device)</text>
-
-        <!-- Main Warehouse + Power Meter -->
-        <g id="dev-warehouse" class="clickable-device" transform="translate(30, 50)">
-          <rect x="0" y="0" width="136" height="64" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6" />
-          <rect class="wh-win" x="10" y="10" width="18" height="12" rx="2" fill="#334155" />
-          <rect class="wh-win" x="34" y="10" width="18" height="12" rx="2" fill="#334155" />
-          <rect class="wh-win" x="58" y="10" width="18" height="12" rx="2" fill="#334155" />
-          <rect x="88" y="8" width="38" height="16" rx="2" fill="#1d4ed8" stroke="#60a5fa" stroke-width="1" />
-          <line x1="101" y1="8" x2="101" y2="24" stroke="#93c5fd" stroke-width="0.8" />
-          <line x1="114" y1="8" x2="114" y2="24" stroke="#93c5fd" stroke-width="0.8" />
-          <text x="10" y="39" class="svg-title">Hub Power</text>
-          <rect x="10" y="46" width="116" height="8" rx="4" fill="var(--bg)" />
-          <rect id="power-bar" x="10" y="46" width="24" height="8" rx="4" fill="var(--amber)" />
-          <text id="power-txt" x="80" y="39" class="svg-sub">1200 W</text>
-        </g>
-
-        <!-- Office Wi-Fi Router -->
-        <g id="dev-router" class="clickable-device" transform="translate(178, 50)">
-          <rect x="0" y="0" width="112" height="64" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.6" />
-          <line x1="22" y1="24" x2="18" y2="10" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" />
-          <line x1="38" y1="24" x2="42" y2="10" stroke="var(--cyan)" stroke-width="2" stroke-linecap="round" />
-          <rect x="14" y="22" width="32" height="12" rx="3" fill="var(--surface-2)" stroke="var(--cyan)" stroke-width="1.2" />
-          <circle cx="22" cy="28" r="2" fill="var(--mint)" />
-          <circle cx="30" cy="28" r="2" fill="var(--amber)" />
-          <text x="52" y="26" class="svg-title">Router</text>
-          <text id="router-sub" x="10" y="52" class="svg-sub">No retained pw</text>
-        </g>
-
-        <!-- Cold Room -->
-        <g id="dev-coldroom" class="clickable-device" transform="translate(30, 124)">
-          <rect x="0" y="0" width="102" height="58" rx="8" fill="var(--surface)" stroke="#38bdf8" stroke-width="1.4" />
-          <text x="10" y="22" class="svg-title">Cold Room</text>
-          <text id="coldroom-txt" x="10" y="43" class="svg-sub">2.6°C · quiet</text>
-        </g>
-
-        <!-- Smart Fish Tank (Universal Noise Sensor!) -->
-        <g id="dev-aquarium" class="clickable-device" transform="translate(142, 124)">
-          <rect x="0" y="0" width="104" height="58" rx="8" fill="#0b2942" stroke="#38bdf8" stroke-width="1.4" />
-          <text x="8" y="18" font-size="11.5" font-weight="700" fill="#bae6fd">Fish Tank</text>
-          <g id="fish-group">
-            <ellipse cx="0" cy="0" rx="7" ry="4" fill="#fb923c" />
-            <polygon points="-6,0 -12,-4 -12,4" fill="#fb923c" />
-            <circle cx="3" cy="-1" r="1" fill="#0f111a" />
-          </g>
-          <text id="aqua-txt" x="8" y="51" font-size="11" fill="#7dd3fc">24.8°C · quiet</text>
-        </g>
-
-        <!-- Off-Grid Radio Mesh Tower -->
-        <g id="dev-radio" class="clickable-device" transform="translate(256, 124)">
-          <rect x="0" y="0" width="96" height="58" rx="8" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.4" />
-          <circle class="radio-wave" cx="76" cy="20" r="8" fill="none" stroke="var(--violet)" stroke-width="1.8" />
-          <line x1="76" y1="20" x2="76" y2="48" stroke="var(--violet)" stroke-width="2" />
-          <line x1="68" y1="48" x2="84" y2="48" stroke="var(--violet)" stroke-width="2" />
-          <circle cx="76" cy="18" r="3" fill="var(--violet)" />
-          <text x="8" y="24" class="svg-title">Radio</text>
-          <text x="8" y="42" class="svg-sub">Mesh GW</text>
-        </g>
-
-        <!-- Gate Security Camera -->
-        <g id="dev-camera" class="clickable-device" transform="translate(362, 124)">
-          <polygon id="cam-cone" points="94,16 142,-16 142,46" fill="url(#coneGrad)" />
-          <rect id="cam-box" x="0" y="0" width="114" height="58" rx="8" fill="var(--surface)" stroke="var(--mint)" stroke-width="1.8" />
-          <circle id="cam-led" cx="98" cy="16" r="5" fill="var(--mint)" />
-          <text x="10" y="22" class="svg-title">Gate Cam</text>
-          <text id="cam-status-txt" x="10" y="43" class="svg-sub">Online (Will)</text>
-          <g id="cam-dead-fx" opacity="0">
-            <text x="82" y="22" font-size="15" font-weight="800" fill="var(--coral)">X_X</text>
-          </g>
-        </g>
-
-        <!-- North Gate Booth + Barrier Arm -->
-        <g id="gate-assembly" class="clickable-device gate-closed" transform="translate(476, 68)">
-          <rect x="-12" y="-22" width="28" height="20" rx="4" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
-          <circle id="gate-lamp" cx="2" cy="-12" r="5" fill="var(--coral)" />
-          <rect x="-8" y="2" width="20" height="72" rx="4" fill="var(--surface-2)" stroke="var(--border)" stroke-width="1.5" />
-          <rect id="gate-arm" x="0" y="6" width="7" height="62" rx="3" fill="var(--coral)" />
-          <text x="-58" y="-30" class="svg-title">North Gate</text>
-          <text id="gate-state-txt" x="-42" y="92" class="svg-sub">CLOSED</text>
-        </g>
-
-        <!-- Night Ambient Overlay -->
-        <rect id="night-overlay" class="night-overlay" x="12" y="10" width="1174" height="240" rx="12" fill="#020617" />
-
-        <!-- Delivery Van 07 -->
-        <g id="van-group" class="clickable-device" transform="translate(308, 82)">
-          <polygon id="van-beams" points="86,6 165,-10 165,48 86,34" fill="url(#headlightGrad)" opacity="0.2" />
-          <rect x="0" y="2" width="88" height="38" rx="8" fill="#0ea5e9" stroke="#e0f2fe" stroke-width="1.5" />
-          <rect x="64" y="7" width="18" height="28" rx="3" fill="#0f172a" opacity="0.8" />
-          <circle cx="34" cy="21" r="4" fill="#fbbf24" />
-          <circle cx="20" cy="41" r="5.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5" />
-          <circle cx="68" cy="41" r="5.5" fill="#0f172a" stroke="#94a3b8" stroke-width="1.5" />
-          <text x="8" y="25" font-size="11.5" font-weight="800" fill="#ffffff">VAN 07</text>
-        </g>
-        <text id="van-coords-txt" x="518" y="198" class="svg-sub">Van 07 at Hub Yard (47.6062, -122.3321)</text>
-
-        <!-- BOTTOM HALF: PACKET SKEETER WIRE TOPOLOGY -->
-        <rect x="12" y="264" width="1174" height="202" rx="12" fill="var(--bg)" stroke="var(--border)" stroke-width="1.6" />
-        <text x="28" y="286" class="svg-title">Live MQTT Circuit Wires (Winged Skeeter Packets Buzz From Publishers Through the Broker)</text>
-        <text id="topology-mode-txt" x="625" y="286" class="svg-sub">Open Port 1883 — Plain text, outsider subscribed to #</text>
-
-        <!-- Wires -->
-        <path id="wire-pub-broker" d="M 192 365 L 395 365" class="wire glow" />
-        <path id="wire-broker-dispatch" d="M 635 335 L 875 305" class="wire" />
-        <path id="wire-broker-alerts" d="M 635 356 L 875 350" class="wire glow" />
-        <path id="wire-broker-siem" d="M 635 376 L 875 395" class="wire" />
-        <path id="wire-broker-outsider" d="M 635 396 L 875 440" class="wire dashed" />
-
-        <text id="wire-port-label" x="230" y="352" class="svg-sub">Port 1883 (Plain Text)</text>
-        <text id="wire-outsider-label" x="688" y="446" class="svg-sub">Subscribed to # (Open)</text>
-
-        <!-- Hub Publishers Node -->
-        <g transform="translate(26, 324)">
-          <rect x="0" y="0" width="166" height="82" rx="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.8" />
-          <text x="14" y="25" class="svg-title">Hub Devices</text>
-          <text x="14" y="45" class="svg-sub">8 MQTT Publishers</text>
-          <text x="14" y="65" class="svg-sub">mosquitto_pub</text>
-        </g>
-
-        <!-- Mosquitto Broker + Emerald Shield -->
-        <g transform="translate(395, 314)">
-          <rect id="shield-dome" class="shield-dome" x="-10" y="-10" width="260" height="122" rx="16" fill="rgba(52,211,153,0.1)" stroke="#34d399" stroke-width="2.4" stroke-dasharray="6 4" />
-          <rect id="broker-rect" x="0" y="0" width="240" height="102" rx="12" fill="var(--surface)" stroke="var(--cyan)" stroke-width="2.2" />
-          <text id="broker-title" x="14" y="26" class="svg-title">Mosquitto Broker</text>
-          <text id="broker-addr" x="14" y="47" class="svg-sub">127.0.0.1 : 1883 (Open)</text>
-          <text id="broker-retained" x="14" y="67" class="svg-sub">Retained store: 0 msgs</text>
-          <text id="broker-will" x="14" y="87" class="svg-sub">Last Will armed: cam-gate</text>
-        </g>
-
-        <!-- Subscriber / Receiver Nodes -->
-        <g transform="translate(878, 286)">
-          <rect x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5" />
-          <text x="12" y="22" class="svg-title">Dispatch Console</text>
-          <text id="dispatch-last" x="136" y="22" class="svg-sub">fleet + gate</text>
-        </g>
-
-        <g transform="translate(878, 331)">
-          <rect x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--cyan)" stroke-width="1.6" />
-          <text x="12" y="22" class="svg-title">Alert Engine</text>
-          <text id="alerts-last" x="136" y="22" class="svg-sub">0 alerts | 0 quiet</text>
-        </g>
-
-        <g transform="translate(878, 376)">
-          <rect x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--violet)" stroke-width="1.5" />
-          <text x="12" y="22" class="svg-title">SIEM Audit Logs</text>
-          <text id="siem-last" x="136" y="22" class="svg-sub">Rules MQTT-101 to 105</text>
-        </g>
-
-        <g transform="translate(878, 421)">
-          <rect id="outsider-rect" x="0" y="0" width="290" height="36" rx="8" fill="var(--surface)" stroke="var(--coral)" stroke-width="1.8" />
-          <text id="outsider-title" x="12" y="22" class="svg-title">Outsider (#)</text>
-          <text id="outsider-last" x="136" y="22" class="svg-sub">Listening silently</text>
-        </g>
-
-        <g id="packet-layer"></g>
-      </svg>
-    </section>
-
     <!-- Bottom 4-Tool Workbench -->
     <section class="workbench">
-      <!-- Left: Interactive MQTT Terminal -->
       <div class="pane-card">
         <div class="pane-top">
           <strong>MQTT Terminal (mosquitto_sub, mosquitto_pub, pkill, nmap)</strong>
@@ -391,30 +410,29 @@
         <form id="cmd-form" class="cmd-form">
           <span class="cmd-prompt mono">user@localhost:~$</span>
           <input id="cmd-input" class="cmd-input mono" type="text" autocomplete="off"
-            placeholder="Try: mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m closed" />
+            placeholder="Type a real command, e.g. mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m closed" />
           <button type="submit" class="primary">Run</button>
         </form>
         <div class="cmd-presets">
-          <button type="button" data-cmd="mosquitto_sub -h 127.0.0.1 -t '#' -v">reconnect -t '#'</button>
-          <button type="button" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m '{&quot;state&quot;:&quot;closed&quot;,&quot;spoofed&quot;:true}'">spoof gate closed</button>
-          <button type="button" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/fleet/van-07/gps -m '{&quot;lat&quot;:45.5152,&quot;lon&quot;:-122.6784}'">spoof van off-route</button>
-          <button type="button" data-cmd="pkill -9 -f cam-gate-north">pkill -9 camera</button>
-          <button type="button" data-cmd="mosquitto_sub -h 127.0.0.1 -t '$SYS/#' -v">sub '$SYS/#'</button>
-          <button type="button" data-cmd="nmap -p 1883 --script mqtt-subscribe 127.0.0.1">nmap mqtt-subscribe</button>
+          <button type="button" id="preset-reconnect" data-cmd="mosquitto_sub -h 127.0.0.1 -t '#' -v">reconnect -t '#'</button>
+          <button type="button" id="preset-spoof-gate" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m '{&quot;state&quot;:&quot;closed&quot;,&quot;spoofed&quot;:true}'">spoof gate closed</button>
+          <button type="button" id="preset-spoof-van" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/fleet/van-07/gps -m '{&quot;lat&quot;:45.5152,&quot;lon&quot;:-122.6784}'">spoof van off-route</button>
+          <button type="button" id="preset-kill-cam" data-cmd="pkill -9 -f cam-gate-north">pkill -9 camera</button>
+          <button type="button" id="preset-sys" data-cmd="mosquitto_sub -h 127.0.0.1 -t '$SYS/#' -v">sub '$SYS/#'</button>
+          <button type="button" id="preset-nmap" data-cmd="nmap -p 1883 --script mqtt-subscribe 127.0.0.1">nmap mqtt-subscribe</button>
         </div>
       </div>
 
-      <!-- Right: Wire Capture + Alert Engine + SIEM Logs -->
       <div class="pane-card">
         <div class="tabs" role="tablist">
-          <button type="button" class="tab-btn active" data-tab="wire">Wire Capture (tshark)</button>
-          <button type="button" class="tab-btn" data-tab="alerts">Alert Engine (<span id="tab-alert-count">0</span>)</button>
-          <button type="button" class="tab-btn" data-tab="siem">SIEM Audit Logs (<span id="tab-siem-count">0</span>)</button>
+          <button type="button" id="tab-btn-wire" class="tab-btn active" data-tab="wire">Wire Capture (tshark) <span class="tab-dot"></span></button>
+          <button type="button" id="tab-btn-alerts" class="tab-btn" data-tab="alerts">Alert Engine (<span id="tab-alert-count">0</span>) <span class="tab-dot"></span></button>
+          <button type="button" id="tab-btn-siem" class="tab-btn" data-tab="siem">SIEM Audit Logs (<span id="tab-siem-count">0</span>) <span class="tab-dot"></span></button>
         </div>
 
-        <div id="pane-wire" class="log-area mono" style="height:338px;"></div>
+        <div id="pane-wire" class="log-area mono" style="height:322px;"></div>
 
-        <div id="pane-alerts" class="log-area hidden" style="height:338px;">
+        <div id="pane-alerts" class="log-area hidden" style="height:322px;">
           <div class="stat-row">
             <div class="stat-box">
               <div class="stat-label">Tactical Alerts</div>
@@ -430,24 +448,24 @@
           </div>
           <div id="snapshot-box" class="alert-card med hidden"></div>
           <div id="alerts-list" style="display:flex;flex-direction:column;gap:6px;">
-            <span style="color:var(--muted);">No tactical alerts yet. Drive Van 07 out the gate, retain the router password, or click Play 24h to see how an alert engine separates sensitive leaks from routine noise.</span>
+            <span style="color:var(--muted);">No tactical alerts yet. Drive Van 07, retain the router password, or hit Play 24h to see how an alert engine separates sensitive leaks from routine noise.</span>
           </div>
         </div>
 
-        <div id="pane-siem" class="log-area hidden" style="height:338px;">
+        <div id="pane-siem" class="log-area hidden" style="height:322px;">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
             <span style="color:var(--muted);font-size:12px;">Broker detection rules (MQTT-101 through MQTT-105)</span>
             <button type="button" id="btn-siem-spray" class="danger" style="padding:4px 9px;font-size:11.5px;">Trigger 6x Brute Force</button>
           </div>
           <div id="siem-alerts-list" style="display:flex;flex-direction:column;gap:6px;">
-            <span style="color:var(--muted);">No SIEM alerts yet. Try Run 6x Brute-Force Spray, nmap mqtt-subscribe, sub "$SYS/#", or spoof a write in Encrypted Port 8883 mode.</span>
+            <span style="color:var(--muted);">No SIEM alerts yet. Try 6x Brute Force, nmap mqtt-subscribe, sub "$SYS/#", or spoof a write in Encrypted Port 8883 mode.</span>
           </div>
         </div>
       </div>
     </section>
 
     <footer class="footer-note">
-      Packet Skeeter is a free, open-source MQTT security learning simulator. Always run active MQTT tests only on brokers you own or have permission to test.
+      Packet Skeeter is a free, open-source MQTT security learning simulator. Always run active MQTT tests strictly on brokers you own or have permission to test.
     </footer>
   </div>
 
