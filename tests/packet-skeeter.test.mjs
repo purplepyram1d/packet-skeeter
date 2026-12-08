@@ -118,7 +118,9 @@ test('Public Packet Skeeter HTTP server serves root static assets, /api/status, 
     assert.equal(htmlRes.status, 200);
     const html = await htmlRes.text();
     assert.match(html, /Packet Skeeter/);
-    assert.match(html, /60-Sec Guide/);
+    assert.match(html, /Guided Walkthrough/);
+    assert.match(html, /MQTT Cheat Sheet/);
+    assert.match(html, /Start Lesson 1 Walkthrough/);
     assert.match(html, /favicon\.svg/);
     assert.match(html, /og-preview\.png/);
 
@@ -136,12 +138,18 @@ test('Public Packet Skeeter HTTP server serves root static assets, /api/status, 
     await app.close();
   }
 
-  // Verify every mission spotlight targetId in app.js exists in index.html
+  // Verify every lesson spotlight targetId and static DOM lookup in app.js exists in index.html
   const indexHtml = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const appJs = fs.readFileSync(new URL('../app.js', import.meta.url), 'utf8');
   for (const m of appJs.matchAll(/targetId:\s*'([^']+)'/g)) {
     const id = m[1];
     assert.ok(indexHtml.includes(`id="${id}"`), `Missing spotlight target id="${id}" in index.html`);
+  }
+  const dynamicIds = new Set(['btn-spotlight', 'btn-next-lesson']);
+  for (const m of appJs.matchAll(/\$\('([^']+)'\)/g)) {
+    const id = m[1];
+    if (dynamicIds.has(id)) continue;
+    assert.ok(indexHtml.includes(`id="${id}"`), `Missing DOM id="${id}" in index.html`);
   }
 
   // Guardrail: verify zero private references appear in public files

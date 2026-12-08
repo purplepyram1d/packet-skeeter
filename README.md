@@ -6,13 +6,14 @@ Watch a delivery van cross a security gate, a router leak a retained password, a
 
 ## What makes Packet Skeeter useful for learners
 
-- **60-Second MQTT Primer:** Built right into the top bar for complete beginners (Publisher, Broker, Subscriber, Topics, `#` and `+` Wildcards, Retained Messages, Last Will and Testament, and Port 1883 vs Port 8883).
-- **Five Step-by-Step Guided Missions:** Click any mission card to load a live auto-checking walkthrough with plain-language explanations and optional hints:
-	1. Spot the Passive Leak (retained Wi-Fi password delivered on connect)
-	2. Expose Active Spoofing (forging gate or vehicle coordinates from the terminal)
-	3. Catch a Last Will Alert (force-killing a camera with `pkill -9`)
-	4. Lock Down Port 8883 (verifying Transport Layer Security ciphertext and bouncing spoofs off Access Control Lists)
-	5. Fix the Leaky Bridge (turning `topic # both 0` into a locked outbound allowlist)
+- **Plain-English MQTT Cheat Sheet:** Built right into the top navigation bar for complete beginners (Publisher, Broker, Subscriber, Topics, `#` and `+` Wildcards, Retained Messages, Last Will and Testament, Port 1883 versus Port 8883, Access Control Lists, and Bridges).
+- **Six Step-by-Step Guided Lessons (plus Free Play mode):** Follow an auto-checking walkthrough with glowing button highlights, plain-language explanations, and clear takeaways:
+	1. Watch Your First MQTT Message (publish/subscribe and signal versus routine noise)
+	2. Spot a Retained Password Leak (retained Wi-Fi password delivered on connect)
+	3. Expose Active Gate Spoofing (forging gate or vehicle coordinates from the terminal)
+	4. Catch a Tamper With Last Will and Testament (force-killing a camera with `pkill -9`)
+	5. Lock Down Port 8883 and Access Control Lists (verifying Transport Layer Security ciphertext and bouncing spoofs off the shield)
+	6. Fix a Leaky Two-Broker Bridge (turning `topic # both 0` into a locked outbound allowlist)
 - **24-Hour Compressed Hub Simulation:** Play/Pause with a speed slider showing day/night lighting, van headlights at night, warehouse occupancy power jumps at shift changes, deliveries, and routine noise filtering (Cold Room, Heartbeat, and a Smart Fish Tank).
 - **Zero Dependencies:** Pure HTML, CSS, JavaScript, SVG, and standard Node.js.
 
