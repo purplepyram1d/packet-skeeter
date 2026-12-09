@@ -46,7 +46,7 @@ const LESSONS = [
       {
         id: 'leak-1',
         targetId: 'btn-router',
-        doText: 'While in Open Port 1883 mode, click "Retain Password".',
+        doText: 'Click "Retain Password" under the hub map.',
         watchText: 'Watch the red RETAINED: Winter2026! bubble pop above the Router and Mosquitto show 1 saved retained message.'
       },
       {
@@ -456,15 +456,22 @@ function applyLessonFocus() {
   // One-time setup when a lesson is entered: start from a clean broker posture and the right evidence tab.
   if (state.focusedLessonId !== lesson.id) {
     state.focusedLessonId = lesson.id;
-    const startsOpen = ['intro', 'leak', 'spoof', 'will'].includes(lesson.id)
-      || (lesson.id === 'harden' && !state.completedSteps.has('harden-1'))
-      || (lesson.id === 'bridge' && !state.completedSteps.has('bridge-1'));
-    if (startsOpen && state.mode !== 'open') setMode('open');
+    // The browser saves finished steps but not the hub itself (the retained password, the broker mode),
+    // so an unfinished lesson always restarts from Step 1. Otherwise a reload could leave Step 1 marked done
+    // while the thing it created no longer exists, and Step 2 would have nothing to show.
+    const lessonDone = state.completedLessons.has(lesson.id);
+    const staleSteps = lessonDone ? [] : lesson.steps.filter(s => state.completedSteps.has(s.id));
+    if (state.mode !== 'open') setMode('open');
     if (focus.tab) switchTab(focus.tab);
     // Lesson 4 asks the learner to open the Alert Engine tab themselves, so make sure it is not already open.
     if (lesson.id === 'will' && !state.completedSteps.has('will-2') && state.activeTab === 'alerts') switchTab('wire');
     const coach = $('coach-column');
     if (coach) coach.scrollTop = 0;
+    if (staleSteps.length) {
+      staleSteps.forEach(s => state.completedSteps.delete(s.id));
+      saveProgress();
+      renderWalkthrough();
+    }
   }
 }
 
@@ -607,6 +614,10 @@ function renderWalkthrough() {
 
 function completeStep(stepId) {
   if (state.completedSteps.has(stepId)) return;
+  // A step only counts in Guided Walkthrough, and only for the lesson on screen. Clicking a hub device that a
+  // later lesson uses (for example the Router during Lesson 1) must not tick off that later lesson early.
+  const activeLesson = LESSONS.find(l => l.id === state.activeLessonId);
+  if (state.workspaceMode !== 'guided' || !activeLesson || !activeLesson.steps.some(s => s.id === stepId)) return;
   state.completedSteps.add(stepId);
 
   for (const lesson of LESSONS) {
