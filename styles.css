@@ -1335,3 +1335,327 @@ button.btn-lg {
     grid-template-columns: 1fr;
   }
 }
+
+/* ==========================================================================
+   Lesson Mode (Guided Walkthrough): one screen, one step, one evidence panel.
+   The lesson steps and their evidence share a column beside the hub map, and
+   only the controls the current lesson uses are shown. Free Play shows all.
+   ========================================================================== */
+
+/* Base flow (Free Play, and Guided on narrow screens): a single column.
+   The coach column dissolves so its sections can be ordered individually. */
+.lesson-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.coach-column {
+  display: contents;
+}
+
+#tutor-panel { order: -1; }
+#stage-section { order: 0; }
+#workbench-section { order: 1; }
+
+/* Collapsible welcome: full on the first visit, one line afterward */
+.hero-full {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.hero-mini {
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+
+.hero-mini strong {
+  color: var(--ink);
+}
+
+.hero-card.collapsed {
+  padding: 14px 24px;
+  gap: 0;
+}
+
+.hero-card.collapsed .hero-full {
+  display: none;
+}
+
+.hero-card.collapsed .hero-mini {
+  display: flex;
+}
+
+/* Compact lesson rail chips (number only in lesson mode) */
+.rail-short {
+  display: none;
+}
+
+/* One step at a time */
+.step-card.locked {
+  cursor: default;
+  opacity: 0.55;
+  padding-top: 10px;
+  padding-bottom: 10px;
+}
+
+.step-card.locked:hover {
+  background: var(--bg);
+}
+
+.step-card.done.compact {
+  padding-top: 10px;
+  padding-bottom: 10px;
+  gap: 2px;
+}
+
+.step-card.done.compact .step-do {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.step-next-hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* ---------- Lesson mode: hide everything the current lesson does not use ---------- */
+.lesson-mode .lesson-off {
+  display: none !important;
+}
+
+.lesson-mode .brand-sub,
+.lesson-mode .stage-header,
+.lesson-mode .workbench-header,
+.lesson-mode .walkthrough-header-left,
+.lesson-mode .lesson-what-box,
+.lesson-mode #btn-siem-spray,
+.lesson-mode .stat-box:has(#btn-snapshot) {
+  display: none !important;
+}
+
+.lesson-mode .stat-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.lesson-mode .control-deck {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.lesson-mode .rail-num,
+.lesson-mode .rail-name {
+  display: none;
+}
+
+.lesson-mode .rail-short {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--cyan);
+}
+
+.lesson-mode .rail-btn.done .rail-short {
+  color: var(--mint);
+}
+
+.lesson-mode .curriculum-rail {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.lesson-mode .rail-btn {
+  align-items: center;
+  text-align: center;
+  padding: 7px 4px;
+}
+
+.lesson-mode .walkthrough-card {
+  padding: 18px 20px;
+  gap: 14px;
+}
+
+.lesson-mode .progress-wrap {
+  min-width: 0;
+  width: 100%;
+}
+
+.lesson-mode .lesson-grid {
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+
+.lesson-mode .lesson-concept {
+  padding: 16px 18px;
+  gap: 10px;
+}
+
+.lesson-mode .lesson-title {
+  font-size: 18px;
+}
+
+.lesson-mode .lesson-why {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.lesson-mode .steps-header h3 {
+  font-size: 15px;
+}
+
+.lesson-mode .step-list {
+  gap: 8px;
+}
+
+.lesson-mode .step-card {
+  padding: 12px 16px;
+}
+
+.lesson-mode .step-do {
+  font-size: 14.5px;
+}
+
+.lesson-mode .step-watch {
+  font-size: 13px;
+}
+
+.lesson-mode .workbench-grid {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.lesson-mode .pane-card {
+  padding: 14px 16px;
+  gap: 10px;
+}
+
+.lesson-mode .pane-top strong {
+  font-size: 14.5px;
+}
+
+.lesson-mode .log-area,
+.lesson-mode .log-area-tall {
+  height: 230px;
+  padding: 10px 12px;
+  font-size: 12.5px;
+}
+
+.lesson-mode .stage-card {
+  padding: 18px 20px;
+  gap: 14px;
+}
+
+/* Wide screens: steps and evidence on the left, hub map on the right, both pinned */
+@media (min-width: 1101px) {
+  .lesson-mode .page-shell {
+    max-width: 1640px;
+  }
+
+  .lesson-mode .lesson-layout {
+    display: grid;
+    grid-template-columns: 430px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  .lesson-mode .coach-column {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: sticky;
+    top: 12px;
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+
+  .lesson-mode #stage-section {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: 12px;
+  }
+}
+
+@media (min-width: 1101px) and (max-width: 1400px) {
+  .lesson-mode .lesson-layout {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+}
+
+/* Lesson explanation above the hub map (wide screens only) */
+.lesson-banner {
+  display: none;
+}
+
+.lesson-banner .lesson-title {
+  font-size: 18px;
+}
+
+.lesson-banner .lesson-why {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Thin themed scrollbar for the pinned steps column */
+.coach-column {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.lesson-mode .steps-header {
+  gap: 8px;
+}
+
+.lesson-mode #btn-spotlight {
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+@media (min-width: 1101px) {
+  .lesson-mode .lesson-banner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--cyan);
+    border-radius: 12px;
+    padding: 14px 18px;
+  }
+
+  .lesson-mode #tutor-panel .lesson-concept {
+    display: none;
+  }
+
+  .lesson-mode .posture-row {
+    padding: 10px 14px;
+  }
+}
+
+/* Let the evidence card shrink to the steps column instead of forcing a sideways scroll */
+.lesson-mode .workbench-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lesson-mode .pane-card,
+.lesson-mode .cmd-input {
+  min-width: 0;
+}
+
+@media (min-width: 1101px) {
+  .lesson-mode .coach-column {
+    overflow-x: hidden;
+  }
+}

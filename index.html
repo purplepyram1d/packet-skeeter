@@ -110,6 +110,13 @@
 
     <!-- Welcoming Hero & How-It-Works Intro -->
     <section id="hero-intro" class="hero-card" aria-label="Welcome and instructions">
+      <!-- Collapsed one-line version, shown after the first visit -->
+      <div class="hero-mini">
+        <span><strong>New to MQTT?</strong> Six short lessons, about a minute each. Your progress is saved in this browser.</span>
+        <button type="button" id="btn-show-hero" class="ghost">Show the Intro</button>
+      </div>
+
+      <div class="hero-full">
       <div class="hero-top">
         <div>
           <span class="hero-eyebrow">New to MQTT? Start Right Here</span>
@@ -118,14 +125,14 @@
             MQTT is the lightweight messaging protocol used by delivery fleets, smart gates, security cameras, and industrial sensors. Follow the 6 short guided lessons below to watch how an open broker leaks sensitive data and how defenders lock it down.
           </p>
         </div>
-        <button type="button" id="btn-toggle-hero" class="ghost">Hide Welcome</button>
+        <button type="button" id="btn-toggle-hero" class="ghost">Hide Intro</button>
       </div>
 
       <div class="how-grid">
         <div class="how-card">
           <div class="how-num">1</div>
           <h3>Read Your Current Step</h3>
-          <p>The Walkthrough card below tells you the exact button to click or command to run, and highlights it on the page with a glowing ring.</p>
+          <p>The lesson panel shows one step at a time: the exact button to click or command to run. That button glows, and it is the only one you need.</p>
         </div>
         <div class="how-card">
           <div class="how-num">2</div>
@@ -135,7 +142,7 @@
         <div class="how-card">
           <div class="how-num">3</div>
           <h3>Inspect the Live Evidence</h3>
-          <p>Scroll down to the workbench to read the real Mosquitto terminal output, simulated tshark wire capture, alert engine, and SIEM audit logs.</p>
+          <p>Right under each step, the evidence panel shows exactly what that step produced: the Mosquitto terminal output, the tshark wire capture, or the alert it raised. No scrolling hunt.</p>
         </div>
       </div>
 
@@ -143,7 +150,12 @@
         <button type="button" id="btn-start-walkthrough" class="primary btn-lg">Start Lesson 1 Walkthrough</button>
         <button type="button" id="btn-hero-cheatsheet" class="btn-lg">Read Plain-English MQTT Cheat Sheet</button>
       </div>
+      </div>
     </section>
+
+    <!-- Lesson layout: steps and evidence in one column beside the hub map (guided mode) -->
+    <div id="lesson-layout" class="lesson-layout">
+    <aside id="coach-column" class="coach-column" aria-label="Lesson steps and live evidence">
 
     <!-- SECTION 1: Spacious Guided Walkthrough -->
     <section id="tutor-panel" class="walkthrough-card" aria-label="Interactive 6-lesson MQTT walkthrough">
@@ -174,8 +186,91 @@
       <div id="active-lesson-box"></div>
     </section>
 
+    <!-- SECTION 3: Tall, Comfortable Terminal and Evidence Workbench -->
+    <section id="workbench-section" class="workbench-section" aria-label="MQTT Terminal and Live Evidence Inspector">
+      <div class="workbench-header">
+        <div>
+          <span class="section-kicker">Inspect the Real Evidence</span>
+          <h2 class="section-heading">MQTT Terminal, Wire Capture, Alert Engine, and SIEM Audit Logs</h2>
+        </div>
+      </div>
+
+      <div class="workbench-grid">
+        <!-- Left Card: Interactive MQTT Terminal -->
+        <div id="card-terminal" class="pane-card">
+          <div class="pane-top">
+            <strong>MQTT Terminal (mosquitto_sub and mosquitto_pub)</strong>
+            <span id="term-status-pill" class="pill danger">Subscribed: #</span>
+          </div>
+
+          <div id="terminal-log" class="log-area mono"></div>
+
+          <form id="cmd-form" class="cmd-form">
+            <span class="cmd-prompt mono">user@localhost:~$</span>
+            <input id="cmd-input" class="cmd-input mono" type="text" autocomplete="off"
+              placeholder="mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m closed" />
+            <button type="submit" class="primary">Run</button>
+          </form>
+
+          <div class="cmd-presets">
+            <button type="button" id="preset-reconnect" data-cmd="mosquitto_sub -h 127.0.0.1 -t '#' -v">reconnect -t '#'</button>
+            <button type="button" id="preset-spoof-gate" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m '{&quot;state&quot;:&quot;closed&quot;,&quot;spoofed&quot;:true}'">spoof gate closed</button>
+            <button type="button" id="preset-spoof-van" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/fleet/van-07/gps -m '{&quot;lat&quot;:45.5152,&quot;lon&quot;:-122.6784}'">spoof van off-route</button>
+            <button type="button" id="preset-kill-cam" data-cmd="pkill -9 -f cam-gate-north">pkill -9 camera</button>
+            <button type="button" id="preset-sys" data-cmd="mosquitto_sub -h 127.0.0.1 -t '$SYS/#' -v">sub '$SYS/#'</button>
+            <button type="button" id="preset-nmap" data-cmd="nmap -p 1883 --script mqtt-subscribe 127.0.0.1">nmap mqtt-subscribe</button>
+          </div>
+        </div>
+
+        <!-- Right Card: Tabbed Evidence Inspector -->
+        <div id="card-inspector" class="pane-card">
+          <div class="tabs" role="tablist">
+            <button type="button" id="tab-btn-wire" class="tab-btn active" data-tab="wire">Wire Capture (tshark) <span class="tab-dot"></span></button>
+            <button type="button" id="tab-btn-alerts" class="tab-btn" data-tab="alerts">Alert Engine (<span id="tab-alert-count">0</span>) <span class="tab-dot"></span></button>
+            <button type="button" id="tab-btn-siem" class="tab-btn" data-tab="siem">SIEM Audit Logs (<span id="tab-siem-count">0</span>) <span class="tab-dot"></span></button>
+          </div>
+
+          <div id="pane-wire" class="log-area log-area-tall mono"></div>
+
+          <div id="pane-alerts" class="log-area log-area-tall hidden">
+            <div class="stat-row">
+              <div class="stat-box">
+                <div class="stat-label">Tactical Alerts</div>
+                <div id="cap-alerts-num" class="stat-val" style="color:var(--coral);">0</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-label">Quiet Noise Ignored</div>
+                <div id="cap-quiet-num" class="stat-val" style="color:var(--mint);">0</div>
+              </div>
+              <div class="stat-box" style="display:flex;flex-direction:column;justify-content:center;">
+                <button type="button" id="btn-snapshot" class="mint" style="width:100%;">Hash Snapshot</button>
+              </div>
+            </div>
+            <div id="snapshot-box" class="alert-card med hidden" style="margin-bottom:12px;"></div>
+            <div id="alerts-list" style="display:flex;flex-direction:column;gap:10px;">
+              <span style="color:var(--muted);">No alerts yet. Follow Lesson 1 or click Drive Van 07 to see how an alert engine separates sensitive leaks from routine noise.</span>
+            </div>
+          </div>
+
+          <div id="pane-siem" class="log-area log-area-tall hidden">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+              <span style="color:var(--muted);font-size:13.5px;">Broker detection rules (MQTT-101 through MQTT-105)</span>
+              <button type="button" id="btn-siem-spray" class="danger">Trigger 6x Brute Force</button>
+            </div>
+            <div id="siem-alerts-list" style="display:flex;flex-direction:column;gap:10px;">
+              <span style="color:var(--muted);">No SIEM alerts yet. Try 6x Brute Force, nmap mqtt-subscribe, sub "$SYS/#", or spoof a write in Encrypted Port 8883 mode.</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    </aside>
+
     <!-- SECTION 2: Big, Uncrowded Hub Diorama & Wire Topology -->
     <section id="stage-section" class="stage-card" aria-label="Interactive Northport Hub and Wire Topology">
+      <!-- Lesson mode on wide screens: the current lesson's title and explanation sit above the hub map -->
+      <div id="lesson-banner" class="lesson-banner"></div>
+
       <div class="stage-header">
         <div>
           <span class="section-kicker">Live Visual Simulation</span>
@@ -464,90 +559,12 @@
       <div id="explainer" class="event-caption">
         <div>
           <strong>What Just Happened:</strong>
-          <span style="color:var(--muted);"> Follow Lesson 1 above. The button you need to click next is glowing for you.</span>
+          <span style="color:var(--muted);"> Follow the lesson steps. The button you need to click next is glowing for you.</span>
         </div>
         <button type="button" id="btn-copy-cmd" class="mono">Copy Real Mosquitto Command</button>
       </div>
     </section>
-
-    <!-- SECTION 3: Tall, Comfortable Terminal and Evidence Workbench -->
-    <section class="workbench-section" aria-label="MQTT Terminal and Live Evidence Inspector">
-      <div class="workbench-header">
-        <div>
-          <span class="section-kicker">Inspect the Real Evidence</span>
-          <h2 class="section-heading">MQTT Terminal, Wire Capture, Alert Engine, and SIEM Audit Logs</h2>
-        </div>
-      </div>
-
-      <div class="workbench-grid">
-        <!-- Left Card: Interactive MQTT Terminal -->
-        <div class="pane-card">
-          <div class="pane-top">
-            <strong>MQTT Terminal (mosquitto_sub and mosquitto_pub)</strong>
-            <span id="term-status-pill" class="pill danger">Subscribed: #</span>
-          </div>
-
-          <div id="terminal-log" class="log-area mono"></div>
-
-          <form id="cmd-form" class="cmd-form">
-            <span class="cmd-prompt mono">user@localhost:~$</span>
-            <input id="cmd-input" class="cmd-input mono" type="text" autocomplete="off"
-              placeholder="mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m closed" />
-            <button type="submit" class="primary">Run</button>
-          </form>
-
-          <div class="cmd-presets">
-            <button type="button" id="preset-reconnect" data-cmd="mosquitto_sub -h 127.0.0.1 -t '#' -v">reconnect -t '#'</button>
-            <button type="button" id="preset-spoof-gate" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/gate/north/state -m '{&quot;state&quot;:&quot;closed&quot;,&quot;spoofed&quot;:true}'">spoof gate closed</button>
-            <button type="button" id="preset-spoof-van" data-cmd="mosquitto_pub -h 127.0.0.1 -t hub/fleet/van-07/gps -m '{&quot;lat&quot;:45.5152,&quot;lon&quot;:-122.6784}'">spoof van off-route</button>
-            <button type="button" id="preset-kill-cam" data-cmd="pkill -9 -f cam-gate-north">pkill -9 camera</button>
-            <button type="button" id="preset-sys" data-cmd="mosquitto_sub -h 127.0.0.1 -t '$SYS/#' -v">sub '$SYS/#'</button>
-            <button type="button" id="preset-nmap" data-cmd="nmap -p 1883 --script mqtt-subscribe 127.0.0.1">nmap mqtt-subscribe</button>
-          </div>
-        </div>
-
-        <!-- Right Card: Tabbed Evidence Inspector -->
-        <div class="pane-card">
-          <div class="tabs" role="tablist">
-            <button type="button" id="tab-btn-wire" class="tab-btn active" data-tab="wire">Wire Capture (tshark) <span class="tab-dot"></span></button>
-            <button type="button" id="tab-btn-alerts" class="tab-btn" data-tab="alerts">Alert Engine (<span id="tab-alert-count">0</span>) <span class="tab-dot"></span></button>
-            <button type="button" id="tab-btn-siem" class="tab-btn" data-tab="siem">SIEM Audit Logs (<span id="tab-siem-count">0</span>) <span class="tab-dot"></span></button>
-          </div>
-
-          <div id="pane-wire" class="log-area log-area-tall mono"></div>
-
-          <div id="pane-alerts" class="log-area log-area-tall hidden">
-            <div class="stat-row">
-              <div class="stat-box">
-                <div class="stat-label">Tactical Alerts</div>
-                <div id="cap-alerts-num" class="stat-val" style="color:var(--coral);">0</div>
-              </div>
-              <div class="stat-box">
-                <div class="stat-label">Quiet Noise Ignored</div>
-                <div id="cap-quiet-num" class="stat-val" style="color:var(--mint);">0</div>
-              </div>
-              <div class="stat-box" style="display:flex;flex-direction:column;justify-content:center;">
-                <button type="button" id="btn-snapshot" class="mint" style="width:100%;">Hash Snapshot</button>
-              </div>
-            </div>
-            <div id="snapshot-box" class="alert-card med hidden" style="margin-bottom:12px;"></div>
-            <div id="alerts-list" style="display:flex;flex-direction:column;gap:10px;">
-              <span style="color:var(--muted);">No alerts yet. Follow Lesson 1 or click Drive Van 07 to see how an alert engine separates sensitive leaks from routine noise.</span>
-            </div>
-          </div>
-
-          <div id="pane-siem" class="log-area log-area-tall hidden">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
-              <span style="color:var(--muted);font-size:13.5px;">Broker detection rules (MQTT-101 through MQTT-105)</span>
-              <button type="button" id="btn-siem-spray" class="danger">Trigger 6x Brute Force</button>
-            </div>
-            <div id="siem-alerts-list" style="display:flex;flex-direction:column;gap:10px;">
-              <span style="color:var(--muted);">No SIEM alerts yet. Try 6x Brute Force, nmap mqtt-subscribe, sub "$SYS/#", or spoof a write in Encrypted Port 8883 mode.</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+    </div>
 
     <footer class="footer-note">
       Packet Skeeter is a free, open-source MQTT security learning simulator. Always run active MQTT tests strictly on brokers you own or have permission to test.

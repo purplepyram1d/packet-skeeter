@@ -24,7 +24,7 @@ const LESSONS = [
       {
         id: 'intro-1',
         targetId: 'btn-drive',
-        doText: 'Click "Drive Van 07" in the Trigger Hub Devices panel below.',
+        doText: 'Click "Drive Van 07" under the hub map.',
         watchText: 'Watch the North Gate swing open, Van 07 drive past City Hospital, and red packets stream into Outsider (#) and the MQTT Terminal.'
       },
       {
@@ -52,7 +52,7 @@ const LESSONS = [
       {
         id: 'leak-2',
         targetId: 'preset-reconnect',
-        doText: 'Scroll to the MQTT Terminal below and click the "reconnect -t \'#\'" preset button.',
+        doText: 'In the MQTT Terminal, click the "reconnect -t \'#\'" preset button.',
         watchText: 'Watch Mosquitto hand over the saved Winter2026! Wi-Fi password the moment the outsider reconnects.'
       }
     ]
@@ -96,7 +96,7 @@ const LESSONS = [
       {
         id: 'will-2',
         targetId: 'tab-btn-alerts',
-        doText: 'Click the "Alert Engine" tab in the right-hand evidence panel below.',
+        doText: 'Click the "Alert Engine" tab in the evidence panel.',
         watchText: 'Inspect the high-severity abrupt disconnect alert that Mosquitto and the alert engine logged automatically.'
       }
     ]
@@ -118,7 +118,7 @@ const LESSONS = [
       {
         id: 'harden-2',
         targetId: 'btn-drive',
-        doText: 'Click "Drive Van 07" and look at the Wire Capture (tshark) tab below.',
+        doText: 'Click "Drive Van 07" and watch the Wire Capture (tshark) panel.',
         watchText: 'Confirm that plain-text logins and coordinates turned into unreadable TLSv1.3 ciphertext.'
       },
       {
@@ -165,6 +165,29 @@ const LESSONS = [
   }
 ];
 
+// Lesson focus: which evidence panel each lesson shows, and any extra controls it needs beyond its step targets.
+// evidence is 'terminal' (the MQTT Terminal card) or 'inspector' (the tabbed Wire Capture / Alert Engine / SIEM card),
+// or a per-step map. tab is the inspector tab to open when the lesson starts.
+const LESSON_FOCUS = {
+  intro: { evidence: 'terminal' },
+  leak: { evidence: 'terminal' },
+  spoof: { evidence: 'terminal' },
+  will: { evidence: { 'will-1': 'terminal', 'will-2': 'inspector' }, extras: ['preset-kill-cam'] },
+  harden: { evidence: 'inspector', tab: 'wire', extras: ['mode-open'] },
+  bridge: { evidence: 'terminal' }
+};
+
+// Every control that lesson mode can hide. In Guided Walkthrough, only the current lesson's targets stay visible.
+const LESSON_CONTROLLED_IDS = [
+  'btn-drive', 'btn-router', 'btn-radio', 'btn-noise', 'btn-aquarium',
+  'btn-spoof', 'btn-kill-cam', 'btn-bruteforce',
+  'mode-open', 'mode-locked', 'mode-bridge-leaky', 'mode-bridge-locked',
+  'preset-reconnect', 'preset-spoof-gate', 'preset-spoof-van', 'preset-kill-cam', 'preset-sys', 'preset-nmap'
+];
+const POSTURE_IDS = ['mode-open', 'mode-locked', 'mode-bridge-leaky', 'mode-bridge-locked'];
+const WELCOME_KEY = 'packet-skeeter-welcome-seen';
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -173,6 +196,7 @@ const state = {
   mode: 'open',
   activeTab: 'wire',
   activeLessonId: 'intro',
+  focusedLessonId: null,
   spotlightEl: null,
   completedSteps: new Set(),
   completedLessons: new Set(),
@@ -378,11 +402,76 @@ function setWorkspaceMode(mode) {
   $('tutor-panel')?.classList.toggle('hidden', mode !== 'guided');
   if (mode === 'freeplay') {
     clearSpotlight();
-    showToast('Free Play mode active — click any device, mode, or terminal command freely.');
+    applyLessonFocus();
+    showToast('Free Play mode active — every device, mode, and terminal command is unlocked.');
   } else {
     renderWalkthrough();
     applyActiveStepSpotlight(false);
   }
+}
+
+// ---------- Lesson Focus (Guided Walkthrough only) ----------
+// Shows only what the current lesson needs: its step targets, the one evidence panel that proves the step,
+// and the broker posture buttons only in the lessons that use them. Free Play removes the lesson-mode class,
+// so every control comes back.
+function lessonEvidence(lesson) {
+  const focus = LESSON_FOCUS[lesson.id] || {};
+  if (typeof focus.evidence === 'string') return focus.evidence;
+  const pending = lesson.steps.find(s => !state.completedSteps.has(s.id));
+  const stepId = pending ? pending.id : lesson.steps[lesson.steps.length - 1].id;
+  return (focus.evidence && focus.evidence[stepId]) || 'terminal';
+}
+
+function applyLessonFocus() {
+  const guided = state.workspaceMode === 'guided';
+  document.body.classList.toggle('lesson-mode', guided);
+  if (!guided) {
+    state.focusedLessonId = null;
+    return;
+  }
+
+  const lesson = LESSONS.find(l => l.id === state.activeLessonId) || LESSONS[0];
+  const focus = LESSON_FOCUS[lesson.id] || {};
+  const allowed = new Set([...lesson.steps.map(s => s.targetId), ...(focus.extras || [])]);
+
+  LESSON_CONTROLLED_IDS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('lesson-off', !allowed.has(id));
+  });
+
+  // Hide a control group when none of its buttons belong to this lesson (the 24-hour clock is Free Play only).
+  document.querySelectorAll('.deck-group').forEach(group => {
+    const ids = [...group.querySelectorAll('button')].map(b => b.id);
+    group.classList.toggle('lesson-off', !ids.some(id => allowed.has(id)));
+  });
+  // The posture buttons appear only in Lessons 5 and 6; the color legend beside them always stays.
+  document.querySelector('.posture-switch')?.classList.toggle('lesson-off', !POSTURE_IDS.some(id => allowed.has(id)));
+  const presets = document.querySelector('.cmd-presets');
+  if (presets) presets.classList.toggle('lesson-off', ![...presets.querySelectorAll('button')].some(b => allowed.has(b.id)));
+
+  const evidence = lessonEvidence(lesson);
+  $('card-terminal').classList.toggle('lesson-off', evidence !== 'terminal');
+  $('card-inspector').classList.toggle('lesson-off', evidence === 'terminal');
+
+  // One-time setup when a lesson is entered: start from a clean broker posture and the right evidence tab.
+  if (state.focusedLessonId !== lesson.id) {
+    state.focusedLessonId = lesson.id;
+    const startsOpen = ['intro', 'leak', 'spoof', 'will'].includes(lesson.id)
+      || (lesson.id === 'harden' && !state.completedSteps.has('harden-1'))
+      || (lesson.id === 'bridge' && !state.completedSteps.has('bridge-1'));
+    if (startsOpen && state.mode !== 'open') setMode('open');
+    if (focus.tab) switchTab(focus.tab);
+    // Lesson 4 asks the learner to open the Alert Engine tab themselves, so make sure it is not already open.
+    if (lesson.id === 'will' && !state.completedSteps.has('will-2') && state.activeTab === 'alerts') switchTab('wire');
+    const coach = $('coach-column');
+    if (coach) coach.scrollTop = 0;
+  }
+}
+
+// ---------- Collapsible Welcome ----------
+function setHeroCollapsed(collapsed) {
+  $('hero-intro').classList.toggle('collapsed', collapsed);
+  try { localStorage.setItem(WELCOME_KEY, collapsed ? '1' : '0'); } catch {}
 }
 
 // ---------- Guided 6-Lesson Walkthrough Renderer ----------
@@ -399,7 +488,8 @@ function renderWalkthrough() {
     btn.className = `rail-btn${active ? ' active' : ''}${done ? ' done' : ''}`;
     btn.setAttribute('role', 'tab');
     btn.setAttribute('aria-selected', active ? 'true' : 'false');
-    btn.innerHTML = `<span class="rail-num">${done ? 'Done' : `Lesson ${idx + 1}`}</span><span class="rail-name">${esc(lesson.shortName)}</span>`;
+    btn.title = `Lesson ${idx + 1}: ${lesson.shortName}${done ? ' (done)' : ''}`;
+    btn.innerHTML = `<span class="rail-num">${done ? 'Done' : `Lesson ${idx + 1}`}</span><span class="rail-name">${esc(lesson.shortName)}</span><span class="rail-short">${done ? '&#10003;' : idx + 1}</span>`;
     btn.addEventListener('click', () => {
       state.activeLessonId = lesson.id;
       renderWalkthrough();
@@ -419,44 +509,65 @@ function renderWalkthrough() {
   const firstPending = lesson.steps.find(s => !state.completedSteps.has(s.id));
   const nextLesson = LESSONS[lessonNum] || LESSONS.find(l => !state.completedLessons.has(l.id));
 
+  // One step at a time: finished steps shrink to one line, the current step is the only full card,
+  // and later steps stay closed until the step before them passes its automatic check.
+  const total = lesson.steps.length;
   const stepsHtml = lesson.steps.map((step, i) => {
     const stepDone = state.completedSteps.has(step.id);
     const isCurrent = firstPending && firstPending.id === step.id;
-    const badge = stepDone ? 'Completed' : isCurrent ? `Step ${i + 1} — Do This Now` : `Step ${i + 1}`;
-    return `
-      <div class="step-card${stepDone ? ' done' : isCurrent ? ' current' : ''}" data-step-target="${esc(step.targetId)}" data-step-text="${esc(step.doText)}" title="Click to highlight and jump to this control">
-        <div class="step-badge-row">
-          <span class="step-status-tag">${esc(badge)}</span>
+    if (stepDone) {
+      return `
+        <div class="step-card done compact" data-step-target="${esc(step.targetId)}" data-step-text="${esc(step.doText)}" title="Click to highlight this control again">
+          <div class="step-badge-row"><span class="step-status-tag">Step ${i + 1} of ${total} — Completed</span></div>
+          <div class="step-do">${esc(step.doText)}</div>
         </div>
-        <div class="step-do">${esc(step.doText)}</div>
-        <div class="step-watch">${esc(step.watchText)}</div>
+      `;
+    }
+    if (isCurrent) {
+      return `
+        <div class="step-card current" data-step-target="${esc(step.targetId)}" data-step-text="${esc(step.doText)}" title="Click to highlight and jump to this control">
+          <div class="step-badge-row"><span class="step-status-tag">Step ${i + 1} of ${total} — Do This Now</span></div>
+          <div class="step-do">${esc(step.doText)}</div>
+          <div class="step-watch">${esc(step.watchText)}</div>
+        </div>
+      `;
+    }
+    return `
+      <div class="step-card locked">
+        <div class="step-badge-row"><span class="step-status-tag">Step ${i + 1} of ${total}</span></div>
+        <div class="step-next-hint">Opens when Step ${i} is done.</div>
       </div>
     `;
   }).join('');
 
+  const conceptHtml = `
+    <span class="lesson-tag">Lesson ${lessonNum} of ${LESSONS.length}</span>
+    <h3 class="lesson-title">${esc(lesson.title)}</h3>
+    <p class="lesson-why">${esc(lesson.why)}</p>
+  `;
+  const completeHtml = isLessonDone ? `
+    <div class="lesson-complete-box">
+      <strong>Lesson ${lessonNum} Complete — Key Takeaway</strong>
+      <p>${esc(lesson.takeaway)}</p>
+      <div>
+        ${nextLesson && nextLesson.id !== lesson.id
+          ? `<button type="button" id="btn-next-lesson" class="primary">Continue to ${esc(nextLesson.title.split(':')[0])}: ${esc(nextLesson.shortName)}</button>`
+          : '<span class="pill live">All 6 Lessons Complete — Certified Skeeter Swatter!</span>'}
+      </div>
+    </div>
+  ` : '';
+
   $('active-lesson-box').innerHTML = `
     <div class="lesson-grid">
       <div class="lesson-concept">
-        <span class="lesson-tag">Lesson ${lessonNum} of ${LESSONS.length}</span>
-        <h3 class="lesson-title">${esc(lesson.title)}</h3>
-        <p class="lesson-why">${esc(lesson.why)}</p>
+        ${conceptHtml}
         <div class="lesson-what-box">
           <strong>What to watch for:</strong> ${esc(lesson.whatToNotice)}
         </div>
-        ${isLessonDone ? `
-          <div class="lesson-complete-box">
-            <strong>Lesson ${lessonNum} Complete — Key Takeaway</strong>
-            <p>${esc(lesson.takeaway)}</p>
-            <div>
-              ${nextLesson && nextLesson.id !== lesson.id
-                ? `<button type="button" id="btn-next-lesson" class="primary">Continue to ${esc(nextLesson.title.split(':')[0])}: ${esc(nextLesson.shortName)}</button>`
-                : '<span class="pill live">All 6 Lessons Complete — Certified Skeeter Swatter!</span>'}
-            </div>
-          </div>
-        ` : ''}
       </div>
 
       <div class="lesson-steps-panel">
+        ${completeHtml}
         <div class="steps-header">
           <h3>Your Turn — Follow These Steps</h3>
           ${!isLessonDone ? '<button type="button" id="btn-spotlight" class="warn">Show Me the Button</button>' : ''}
@@ -465,6 +576,8 @@ function renderWalkthrough() {
       </div>
     </div>
   `;
+  // On wide screens the lesson explanation moves above the hub map, so the left column has room for the evidence.
+  $('lesson-banner').innerHTML = conceptHtml;
 
   $('btn-spotlight')?.addEventListener('click', () => applyActiveStepSpotlight(true));
   $('btn-next-lesson')?.addEventListener('click', () => {
@@ -472,10 +585,10 @@ function renderWalkthrough() {
     state.activeLessonId = nextLesson.id;
     renderWalkthrough();
     applyActiveStepSpotlight(false);
-    $('tutor-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('lesson-layout')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 
-  document.querySelectorAll('.step-card').forEach(card => {
+  document.querySelectorAll('.step-card[data-step-target]').forEach(card => {
     card.addEventListener('click', () => {
       const targetId = card.dataset.stepTarget;
       const el = $(targetId);
@@ -488,6 +601,7 @@ function renderWalkthrough() {
     });
   });
 
+  applyLessonFocus();
   applyActiveStepSpotlight(false);
 }
 
@@ -1191,7 +1305,9 @@ function updateRuntimeBadge() {
 }
 
 async function detectLocalServer() {
-  if (location.protocol === 'file:') return;
+  // Only look for the optional local server when the page itself is served from this machine.
+  // On a public host (such as GitHub Pages) there is no /api/status, and asking would log a 404 error.
+  if (location.protocol === 'file:' || !LOCAL_HOSTS.has(location.hostname)) return;
   try {
     const res = await fetch('/api/status');
     if (!res.ok) return;
@@ -1261,7 +1377,7 @@ function resetHub() {
   renderSiem();
   renderWalkthrough();
   setMode(state.mode);
-  appendLog('terminal-log', '<span style="color:var(--muted)">$ mosquitto_sub -h 127.0.0.1 -t "#" -v   # Ready — follow Lesson 1 above or type a command below</span>');
+  appendLog('terminal-log', '<span style="color:var(--muted)">$ mosquitto_sub -h 127.0.0.1 -t "#" -v   # Ready — follow the lesson steps or type a command below</span>');
   appendLog('pane-wire', '<span style="color:var(--muted)">$ sudo tshark -l -i lo -f "tcp port 1883 or tcp port 8883"   # Listening on loopback...</span>');
 }
 
@@ -1277,10 +1393,12 @@ $('btn-hero-cheatsheet').addEventListener('click', () => {
   $('cheatsheet-drawer').classList.remove('hidden');
   $('cheatsheet-drawer').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
-$('btn-toggle-hero').addEventListener('click', () => $('hero-intro').classList.add('hidden'));
+$('btn-toggle-hero').addEventListener('click', () => setHeroCollapsed(true));
+$('btn-show-hero').addEventListener('click', () => setHeroCollapsed(false));
 $('btn-start-walkthrough').addEventListener('click', () => {
+  setHeroCollapsed(true);
   setWorkspaceMode('guided');
-  $('tutor-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  $('lesson-layout').scrollIntoView({ behavior: 'smooth', block: 'start' });
   applyActiveStepSpotlight(false);
   showToast('Lesson 1 is ready — click the glowing button to begin!');
 });
@@ -1415,6 +1533,7 @@ document.querySelectorAll('.tab-btn').forEach(tab => {
   });
 });
 
+try { if (localStorage.getItem(WELCOME_KEY) === '1') $('hero-intro').classList.add('collapsed'); } catch {}
 loadProgress();
 resetHub();
 void detectLocalServer();
