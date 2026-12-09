@@ -2,7 +2,10 @@
 // Runs 100% standalone in any browser (GitHub Pages / file://) AND links to
 // server.mjs (/api/status, /api/events, /api/publish) when cloned and run locally beside Mosquitto.
 
-const STORAGE_KEY = 'packet-skeeter-walkthrough-v2';
+// v3 (December 9, 2026): progress saved by older builds could count clicks from other lessons or from Free Play,
+// so every browser starts the walkthrough fresh once. The old v2 entry is removed below.
+const STORAGE_KEY = 'packet-skeeter-walkthrough-v3';
+try { localStorage.removeItem('packet-skeeter-walkthrough-v2'); } catch {}
 
 const ROUTE = [
   { x: 308, y: 82, lat: 47.6062, lon: -122.3321, label: 'Hub Yard' },
