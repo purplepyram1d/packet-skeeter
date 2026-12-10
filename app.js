@@ -241,24 +241,16 @@ const state = {
   lastCliCommand: "mosquitto_sub -h 127.0.0.1 -t '#' -v"
 };
 
+// Every page load starts the walkthrough over at Lesson 1. Nothing is kept between visits.
 function loadProgress() {
   try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-    if (raw && Array.isArray(raw.steps)) raw.steps.forEach(s => state.completedSteps.add(s));
-    if (raw && Array.isArray(raw.lessons)) raw.lessons.forEach(l => state.completedLessons.add(l));
-    const firstOpen = LESSONS.find(l => !state.completedLessons.has(l.id));
-    if (firstOpen) state.activeLessonId = firstOpen.id;
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem('packet-skeeter-walkthrough-v2');
   } catch {}
+  state.activeLessonId = LESSONS[0].id;
 }
 
-function saveProgress() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      steps: [...state.completedSteps],
-      lessons: [...state.completedLessons]
-    }));
-  } catch {}
-}
+function saveProgress() {}
 
 // ---------- Optional Gentle Web Audio Synth FX ----------
 let audioCtx = null;
