@@ -22,19 +22,21 @@ const LESSONS = [
     title: 'Lesson 1: Watch Your First MQTT Message',
     why: 'In MQTT, devices do not message each other directly. Every van, gate, and sensor publishes short updates to one central broker (Mosquitto), which forwards copies to every subscriber that asked for them. On an open broker, any stranger subscribed to # receives everything.',
     whatToNotice: 'Watch the winged packets fly from Hub Devices through the Mosquitto Broker to every subscriber on the right, including Outsider (#).',
-    takeaway: 'You just saw publish and subscribe in action — and why a real alert engine ignores harmless chatter like a fish tank while flagging sensitive movement near City Hospital.',
+    takeaway: 'You just saw publish and subscribe in action. The alert engine checks every message against five rules: a password, a live position near a landmark, a gate opening pattern, radio text, and a device dropping offline. The van matched one (it drove past City Hospital), so it raised an alert. The fish tank matched none (a water temperature tells an outsider nothing useful), so it was counted as quiet noise instead of a false alarm.',
     steps: [
       {
         id: 'intro-1',
         targetId: 'btn-drive',
         doText: 'Click "Drive Van 07" under the hub map.',
-        watchText: 'Watch the North Gate swing open, Van 07 drive past City Hospital, and red packets stream into Outsider (#) and the MQTT Terminal.'
+        watchText: 'Watch the North Gate swing open, Van 07 drive past City Hospital, and red packets stream into Outsider (#) and the MQTT Terminal.',
+        resultText: "The gate published OPEN, then Van 07 published its position every few seconds. Each message went to the broker once, and the broker copied it to every subscriber: the dispatch console, the alert engine, the audit log, and Outsider (#), a stranger subscribed to everything. The alert engine raised two alerts because the positions passed within 2 kilometers of City Hospital and traced the whole route."
       },
       {
         id: 'intro-2',
         targetId: 'btn-aquarium',
-        doText: 'Click "Fish Tank" to compare real leaks against harmless noise.',
-        watchText: 'Watch a grey routine packet cross the wire and increment "Quiet Noise Ignored" instead of causing a false alarm.'
+        doText: 'Click "Fish Tank" to send one harmless message: the tank\'s water temperature.',
+        watchText: 'Read the last Alert Engine line in the MQTT Terminal below. It says QUIET and lists the five rules the fish tank failed to match: no password, no position, no gate opening, no radio text, and no device dropping offline. Compare it with the ALERT line the van caused near City Hospital.',
+        resultText: "The fish tank published its water temperature. The broker delivered it to Outsider (#) like any other message, but the alert engine checked it against its five rules, found nothing an outsider could use, and counted it under Quiet Noise Ignored. Separating real exposure from harmless clutter is what keeps the van's alerts from being buried."
       }
     ]
   },
@@ -50,13 +52,15 @@ const LESSONS = [
         id: 'leak-1',
         targetId: 'btn-router',
         doText: 'Click "Retain Password" under the hub map.',
-        watchText: 'Watch the red RETAINED: Winter2026! bubble pop above the Router and Mosquitto show 1 saved retained message.'
+        watchText: 'Watch the red RETAINED: Winter2026! bubble pop above the Router and Mosquitto show 1 saved retained message.',
+        resultText: "The router published its Wi-Fi name and password with the retain flag. Mosquitto saved that one message (Retained store: 1 message), so it will hand the password to anyone who subscribes later, even if the router never speaks again."
       },
       {
         id: 'leak-2',
         targetId: 'preset-reconnect',
         doText: 'In the MQTT Terminal, click the "reconnect -t \'#\'" preset button.',
-        watchText: 'Watch Mosquitto hand over the saved Winter2026! Wi-Fi password the moment the outsider reconnects.'
+        watchText: 'Watch Mosquitto hand over the saved Winter2026! Wi-Fi password the moment the outsider reconnects.',
+        resultText: "The outsider disconnected and subscribed to # again. Nobody published anything, yet Mosquitto immediately delivered the saved Wi-Fi password Winter2026! from its retained store. A stranger who connects tomorrow gets it the same way."
       }
     ]
   },
@@ -64,21 +68,23 @@ const LESSONS = [
     id: 'spoof',
     shortName: 'Gate Spoofing',
     title: 'Lesson 3: Expose Active Gate Spoofing',
-    why: 'Open MQTT brokers are not just read-only leaks. Without per-device passwords and topic permissions, any outsider can publish fake commands onto real operational topics like a facility gate or delivery van.',
-    whatToNotice: 'Compare legitimate gate messages from hub devices against a forged command sent from the outsider terminal.',
-    takeaway: 'Without authentication and per-device Access Control Lists, an outsider can forge physical gate states or send fake locations to confuse dispatchers.',
+    why: 'Open MQTT brokers are not just read-only leaks. A topic like hub/gate/north/state is a report: the gate publishes whether it is open or closed, and the security desk, the dispatch screen, and the alarm rules all believe it. Without per-device passwords and topic permissions, any outsider can publish a fake report onto that topic, and every subscriber believes it.',
+    whatToNotice: 'The striped barrier on the map is the real gate. The words beside it are what every screen believes. After the forgery, they no longer agree.',
+    takeaway: 'The forgery did not move the gate; it changed what everyone believes about the gate. People act on their screens, so a gate that every screen shows as closed while it stands open is an unwatched way in. The reverse works too: a fake OPEN at 3:00 in the morning sends a guard running to the wrong place. Per-device passwords and Access Control Lists (Lesson 5) let only the gate itself publish its state.',
     steps: [
       {
         id: 'spoof-1',
-        targetId: 'btn-drive',
-        doText: 'While in Open Port 1883 mode, click "Drive Van 07" so the North Gate opens.',
-        watchText: 'Watch the striped barrier swing open and turn green while Van 07 rolls out onto the delivery road.'
+        targetId: 'gate-assembly',
+        doText: 'Click the North Gate on the hub map (top right) to open it for the next delivery.',
+        watchText: 'Watch the barrier lift, the lamp turn green, and the gate report OPEN to every subscriber, including Outsider (#).',
+        resultText: "The gate published OPEN, and every subscriber, including Outsider (#), now shows the North Gate as open. That report is the only way the security desk knows what the gate is doing."
       },
       {
         id: 'spoof-2',
         targetId: 'btn-spoof',
-        doText: 'Click "Spoof Gate Closed" in the Run Security Tests panel.',
-        watchText: 'Watch an anonymous outsider publish directly onto hub/gate/north/state and slam the North Gate shut.'
+        doText: 'While the gate is still open, click "Spoof Gate Closed" in the Run Security Tests panel.',
+        watchText: 'Watch the barrier stay up while the words beside it change to Real gate: OPEN and Screens: CLOSED (forged). The gate is open, but the security desk now sees it shut.',
+        resultText: "An anonymous outsider published CLOSED onto the gate's own topic. The barrier did not move, but every screen now believes the gate is shut while it stands open, so nobody watching a screen would send anyone to check it."
       }
     ]
   },
@@ -94,13 +100,15 @@ const LESSONS = [
         id: 'will-1',
         targetId: 'btn-kill-cam',
         doText: 'Click "Kill Camera (Last Will)" in Run Security Tests (or run pkill -9 in the terminal).',
-        watchText: 'Watch the Gate Camera lose its green vision cone, show X_X eyes, and fire an amber Last Will packet.'
+        watchText: 'Watch the Gate Camera lose its green vision cone, show X_X eyes, and fire an amber Last Will packet.',
+        resultText: "You killed the camera's process abruptly, with no clean goodbye. The camera could not send anything, so Mosquitto published the offline message the camera had left with it when it connected (its Last Will). Every subscriber now knows the camera went dark."
       },
       {
         id: 'will-2',
         targetId: 'tab-btn-alerts',
         doText: 'Click the "Alert Engine" tab in the evidence panel.',
-        watchText: 'Inspect the high-severity abrupt disconnect alert that Mosquitto and the alert engine logged automatically.'
+        watchText: 'Inspect the high-severity abrupt disconnect alert that Mosquitto and the alert engine logged automatically.',
+        resultText: "The Alert Engine tab lists Abrupt sensor disconnect (Last Will) at high severity. A camera that vanishes without saying goodbye is what a cut cable or a pulled plug looks like, so it is treated as possible tampering."
       }
     ]
   },
@@ -116,19 +124,22 @@ const LESSONS = [
         id: 'harden-1',
         targetId: 'mode-locked',
         doText: 'Click "2. Encrypted Port 8883 + Access Control List" above the hub map.',
-        watchText: 'Watch the emerald force-field shield activate around Mosquitto and block the outsider connection.'
+        watchText: 'Watch the emerald force-field shield activate around Mosquitto and block the outsider connection.',
+        resultText: "The broker now accepts only encrypted connections on port 8883, requires a password from every device, and enforces an Access Control List. The outsider's anonymous subscription to # is refused (CONNACK 5: Refused), so it receives nothing."
       },
       {
         id: 'harden-2',
         targetId: 'btn-drive',
         doText: 'Click "Drive Van 07" and watch the Wire Capture (tshark) panel.',
-        watchText: 'Confirm that plain-text logins and coordinates turned into unreadable TLSv1.3 ciphertext.'
+        watchText: 'Confirm that plain-text logins and coordinates turned into unreadable TLSv1.3 ciphertext.',
+        resultText: "Van 07 published the same positions as in Lesson 1, but the Wire Capture now shows only TLSv1.3 Application Data. Someone sniffing the network sees that traffic happened, never the username, password, or coordinates."
       },
       {
         id: 'harden-3',
         targetId: 'btn-spoof',
         doText: 'Click "Spoof Gate Closed" to test the hardened broker.',
-        watchText: 'Watch the spoof bounce off the shield with ZAP! DENIED and fire SIEM rule MQTT-104 (Level 8).'
+        watchText: 'Watch the spoof bounce off the shield with ZAP! DENIED and fire SIEM rule MQTT-104 (Level 8).',
+        resultText: "The same forged CLOSED from Lesson 3 was refused: the outsider has no account, and the Access Control List lets only the gate publish its own state. The audit log raised SIEM rule MQTT-104 (Level 8), so the failed attempt is still on record."
       }
     ]
   },
@@ -144,25 +155,29 @@ const LESSONS = [
         id: 'bridge-1',
         targetId: 'mode-bridge-leaky',
         doText: 'Click "3. Leaky Bridge" above the hub map.',
-        watchText: 'Watch Mosquitto switch into a private port 1884 broker bridged carelessly to Public Edge 1883.'
+        watchText: "Nothing is published in this step. Watch the wire diagram change: the broker box becomes Site 1884 + Bridge and the outsider box becomes Public Edge 1883, joined by the rule topic # both 0.",
+        resultText: "Nothing was sent yet; you changed the setup. Devices now publish to a private site broker on port 1884 that the outsider cannot reach. That broker is bridged to a public broker on port 1883 with the rule topic # both 0, which copies every topic across in both directions. On the wire diagram, the broker box now reads Site 1884 + Bridge, and the outsider box now reads Public Edge 1883."
       },
       {
         id: 'bridge-2',
         targetId: 'btn-router',
         doText: 'Click "Retain Password" while in Leaky Bridge mode.',
-        watchText: 'Watch the internal router password leak straight across the bridge onto Public Edge 1883.'
+        watchText: 'Watch the internal router password leak straight across the bridge onto Public Edge 1883.',
+        resultText: "The router published its password to the private broker only, but the bridge rule copied it to the public broker on port 1883, where anyone can read it. The router did nothing wrong; one careless bridge line exposed it."
       },
       {
         id: 'bridge-3',
         targetId: 'mode-bridge-locked',
         doText: 'Click "4. Locked Bridge" to enforce a narrow outbound-only allowlist.',
-        watchText: 'Notice that the emerald shield returns and only cold-room temperature is permitted outbound.'
+        watchText: "Watch the emerald shield return and the bridge rule change to an allowlist: only cold-room temperatures may cross, outbound only.",
+        resultText: "The bridge now forwards one harmless topic family (cold-room temperatures), outbound only, and renames it under public/northport/ on the way out. Everything else, including passwords and gate states, stays inside port 1884."
       },
       {
         id: 'bridge-4',
         targetId: 'btn-noise',
         doText: 'Click "Cold Room" to verify the locked outbound allowlist.',
-        watchText: 'Watch harmless temperature cross safely as public/northport/coldroom/2/temperature while passwords stay blocked.'
+        watchText: 'Watch harmless temperature cross safely as public/northport/coldroom/2/temperature while passwords stay blocked.',
+        resultText: "The cold-room temperature crossed the bridge as public/northport/coldroom/2/temperature, the only thing the public side can now see. Passwords and controls stay on the private broker."
       }
     ]
   }
@@ -465,6 +480,8 @@ function applyLessonFocus() {
     const lessonDone = state.completedLessons.has(lesson.id);
     const staleSteps = lessonDone ? [] : lesson.steps.filter(s => state.completedSteps.has(s.id));
     if (state.mode !== 'open') setMode('open');
+    // Lesson 3 starts with the gate closed, so the learner's click opens it before the forged CLOSED arrives.
+    if (lesson.id === 'spoof' && !lessonDone && state.gateOpen) setGate(false);
     if (focus.tab) switchTab(focus.tab);
     // Lesson 4 asks the learner to open the Alert Engine tab themselves, so make sure it is not already open.
     if (lesson.id === 'will' && !state.completedSteps.has('will-2') && state.activeTab === 'alerts') switchTab('wire');
@@ -530,6 +547,7 @@ function renderWalkthrough() {
         <div class="step-card done compact" data-step-target="${esc(step.targetId)}" data-step-text="${esc(step.doText)}" title="Click to highlight this control again">
           <div class="step-badge-row"><span class="step-status-tag">Step ${i + 1} of ${total} — Completed</span></div>
           <div class="step-do">${esc(step.doText)}</div>
+          ${step.resultText ? `<div class="step-result"><b>What happened and why it matters:</b> ${esc(step.resultText)}</div>` : ''}
         </div>
       `;
     }
@@ -621,6 +639,9 @@ function completeStep(stepId) {
   // later lesson uses (for example the Router during Lesson 1) must not tick off that later lesson early.
   const activeLesson = LESSONS.find(l => l.id === state.activeLessonId);
   if (state.workspaceMode !== 'guided' || !activeLesson || !activeLesson.steps.some(s => s.id === stepId)) return;
+  // Steps count only in order, so a later step's button cannot finish the lesson before the earlier step happened.
+  const position = activeLesson.steps.findIndex(s => s.id === stepId);
+  if (activeLesson.steps.slice(0, position).some(s => !state.completedSteps.has(s.id))) return;
   state.completedSteps.add(stepId);
 
   for (const lesson of LESSONS) {
@@ -704,6 +725,7 @@ function setGate(open) {
   g.classList.toggle('gate-open', open);
   g.classList.toggle('gate-closed', !open);
   $('gate-state-txt').textContent = open ? 'OPEN' : 'CLOSED';
+  $('gate-screen-txt').setAttribute('opacity', '0');
   $('gate-lamp').setAttribute('fill', open ? 'var(--mint)' : 'var(--coral)');
   playTone('gate');
   if (open && state.mode === 'open') {
@@ -780,6 +802,8 @@ function addTactical(id, severity, rule, topic, detail) {
     state.tacticalAlerts.set(id, { id, severity, rule, topic, detail });
     markTabNew('alerts');
     renderAlerts();
+    // Say in the terminal why the engine fired, so the learner sees the decision next to the message that caused it.
+    appendLog('terminal-log', `<span style="color:var(--coral)">[${nowTime()}] Alert Engine: ${esc(topic)} → ALERT (${esc(rule)}). ${esc(detail)}</span>`);
   }
 }
 
@@ -892,7 +916,7 @@ function processMessage({ topic, payload, retain = false, kind = 'leak', user = 
     }
 
     if (fromLiveServer) {
-      if (topic.endsWith('/gate/north/state')) setGate(/open/i.test(payload));
+      if (topic.endsWith('/gate/north/state')) { if (/"spoofed"\s*:\s*true/.test(payload)) showForgedGate(/open/i.test(payload)); else setGate(/open/i.test(payload)); }
       else if (topic.includes('/camera/') && /offline/i.test(payload)) setCameraVisual(false);
       else if (topic.endsWith('/router/config') && payload) {
         state.retainedRouter = true;
@@ -907,6 +931,8 @@ function processMessage({ topic, payload, retain = false, kind = 'leak', user = 
     if (kind === 'noise' || topic.includes('aquarium') || topic.includes('coldroom') || topic.endsWith('heartbeat')) {
       state.quietCount++;
       renderAlerts();
+      // Say in the terminal why the engine stayed quiet: the message matched none of the five alert rules below.
+      appendLog('terminal-log', `<span style="color:var(--mint)">[${ts}] Alert Engine: ${esc(topic)} → QUIET. Checked all five rules: no password, no position, no gate opening, no radio text, no device dropping offline. Nothing an outsider could use, so no alert (Quiet Noise Ignored: ${state.quietCount}).</span>`);
     } else if (topic.endsWith('/router/config') || /password/i.test(payload)) {
       addTactical('cred', 'high', 'Credential in the clear', topic, 'Router Wi-Fi password published on a readable broker.');
     } else if (topic.startsWith('hub/fleet/')) {
@@ -1060,11 +1086,26 @@ function spoofGateClosed() {
     payload: '{"state":"closed","spoofed":true}',
     spoofed: true
   });
-  if (ok) {
-    setGate(false);
-    setExplainer('Gate Spoofed Closed From Terminal', 'An outsider published directly onto hub/gate/north/state and closed the gate on every subscriber screen. Try Encrypted Port 8883 in Lesson 5 to see it blocked.', cmd);
-    completeStep('spoof-2');
-  }
+  // Step 2 counts only when the forgery is a lie: the gate is really open and the screens now say closed.
+  if (ok && showForgedGate(false)) completeStep('spoof-2');
+}
+
+// A forged gate report changes what every subscriber believes, not the barrier itself: hub/gate/north/state is the
+// gate's own report, not a remote control. The map keeps the real barrier and shows the forged belief beside it.
+function showForgedGate(forgedOpen, cmd = null) {
+  const real = state.gateOpen ? 'OPEN' : 'CLOSED', forged = forgedOpen ? 'OPEN' : 'CLOSED';
+  $('gate-state-txt').textContent = `Real gate: ${real}`;
+  $('gate-screen-txt').textContent = `Screens: ${forged} (forged)`;
+  $('gate-screen-txt').setAttribute('opacity', '1');
+  const lie = real !== forged;
+  setExplainer(
+    lie ? `Forged Report: Screens Say ${forged}, Gate Is ${real}` : 'Forged Report Accepted',
+    lie
+      ? `Look at the North Gate: the barrier did not move, but every screen now says ${forged}. hub/gate/north/state is a report, not a remote control. It is how the gate tells everyone what it is doing, and an anonymous outsider just forged it. ${real === 'OPEN' ? 'The security desk, the dispatch screen, and the alarm rules now believe the gate is shut while it stands open, so a person or vehicle can come through and nobody looks.' : 'The security desk now believes the gate is open, so a guard runs to a gate that is fine while the real break-in happens somewhere else.'} Try Encrypted Port 8883 in Lesson 5 to see this forgery refused.`
+      : `This time the forged report happens to match the real gate, which is ${real}. It still matters: the broker accepted a gate report from an anonymous outsider, so the next one can say the opposite. Open the gate first (click it on the map), then spoof it closed to see the screens disagree with the barrier.`,
+    cmd || `mosquitto_pub -h 127.0.0.1 -t 'hub/gate/north/state' -m '{"state":"${forged.toLowerCase()}","spoofed":true}'`
+  );
+  return lie;
 }
 
 function killCameraLastWill() {
@@ -1126,12 +1167,12 @@ function sendNoise() {
       pass: 'labpass-s2'
     });
   }, 260);
-  setExplainer('Routine Sensor Chatter Kept Quiet', 'Cold-room temperature and heartbeat messages buzz past as grey skeeters and increment Quiet Noise Ignored in the Alert Engine without causing false alarms.');
+  setExplainer('Routine Sensor Chatter Kept Quiet', 'A cold-room temperature and an ok heartbeat match none of the alert rules (no password, no position, no gate opening, no radio text, no device dropping offline), so the Alert Engine counts them as Quiet Noise Ignored instead of raising false alarms. The MQTT Terminal shows each decision.');
 }
 
 function sendFishTank() {
   const temp = (24.5 + Math.random() * 0.6).toFixed(1);
-  $('aqua-txt').textContent = `${temp}°C · bubbles ok`;
+  $('aqua-txt').textContent = `${temp}°C · quiet`;
   const cmd = `mosquitto_pub -h 127.0.0.1 -t 'home/aquarium/tank1/temp' -m '{"celsius":${temp},"filter":"bubbles_ok"}'`;
   processMessage({
     topic: 'home/aquarium/tank1/temp',
@@ -1141,7 +1182,7 @@ function sendFishTank() {
     pass: 'bubbles'
   });
   completeStep('intro-2');
-  setExplainer('Smart Fish Tank (Signal Versus Noise)', 'Most open Internet of Things brokers on the internet are harmless clutter like smart aquariums and thermostats. Good monitoring keeps them in the Quiet column.', cmd);
+  setExplainer('Smart Fish Tank (Signal Versus Noise)', 'Why was it ignored? The Alert Engine checks every message for five things an outsider could use: a password, a live position near a landmark, a gate opening pattern, radio text, and a device dropping offline. The fish tank sent only a water temperature and a filter status, which matches none of them, so the engine counted it as Quiet Noise Ignored. That matters because most open brokers on the internet carry clutter like this; an engine that alerted on every fish tank would bury the van driving past City Hospital.', cmd);
 }
 
 function runBruteForceSpray() {
@@ -1268,8 +1309,7 @@ function runTerminalCommand(raw) {
     const ok = processMessage({ topic, payload, retain, spoofed: true });
     if (ok) {
       if (topic.endsWith('/gate/north/state')) {
-        setGate(/open/i.test(payload));
-        completeStep('spoof-2');
+        if (showForgedGate(/open/i.test(payload), trimmed)) completeStep('spoof-2');
       } else if (topic.startsWith('hub/fleet/') && /45\.5152/.test(payload)) {
         $('van-group').setAttribute('transform', 'translate(1065, 22)');
         $('van-coords-txt').textContent = 'Van 07: 45.5152, -122.6784 (SPOOFED off-route!)';
