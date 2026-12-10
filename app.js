@@ -74,8 +74,8 @@ const LESSONS = [
     steps: [
       {
         id: 'spoof-1',
-        targetId: 'gate-assembly',
-        doText: 'Click the North Gate on the hub map (top right) to open it for the next delivery.',
+        targetId: 'btn-gate',
+        doText: 'Click "Open North Gate" under the hub map (or click the striped gate itself, top right of the map) to open it for the next delivery.',
         watchText: 'Watch the barrier lift, the lamp turn green, and the gate report OPEN to every subscriber, including Outsider (#).',
         resultText: "The gate published OPEN, and every subscriber, including Outsider (#), now shows the North Gate as open. That report is the only way the security desk knows what the gate is doing."
       },
@@ -197,7 +197,7 @@ const LESSON_FOCUS = {
 
 // Every control that lesson mode can hide. In Guided Walkthrough, only the current lesson's targets stay visible.
 const LESSON_CONTROLLED_IDS = [
-  'btn-drive', 'btn-router', 'btn-radio', 'btn-noise', 'btn-aquarium',
+  'btn-drive', 'btn-gate', 'btn-router', 'btn-radio', 'btn-noise', 'btn-aquarium',
   'btn-spoof', 'btn-kill-cam', 'btn-bruteforce',
   'mode-open', 'mode-locked', 'mode-bridge-leaky', 'mode-bridge-locked',
   'preset-reconnect', 'preset-spoof-gate', 'preset-spoof-van', 'preset-kill-cam', 'preset-sys', 'preset-nmap'
@@ -717,6 +717,7 @@ function setGate(open) {
   g.classList.toggle('gate-open', open);
   g.classList.toggle('gate-closed', !open);
   $('gate-state-txt').textContent = open ? 'OPEN' : 'CLOSED';
+  $('btn-gate').textContent = open ? 'Close North Gate' : 'Open North Gate';
   $('gate-screen-txt').setAttribute('opacity', '0');
   $('gate-lamp').setAttribute('fill', open ? 'var(--mint)' : 'var(--coral)');
   playTone('gate');
@@ -1549,7 +1550,8 @@ $('dev-warehouse').addEventListener('click', () => {
   });
   setExplainer('Building Occupancy Power Spiked', `Power draw switched to ${watts} watts (${high ? 'shift staffed, lights ON' : 'overnight idle, lights OFF'}) — revealing occupancy without naming anyone.`);
 });
-$('gate-assembly').addEventListener('click', () => {
+// The gate on the map and the "Open North Gate" button do the same thing.
+function toggleGateByHand() {
   setGate(!state.gateOpen);
   processMessage({
     topic: 'hub/gate/north/state',
@@ -1557,7 +1559,9 @@ $('gate-assembly').addEventListener('click', () => {
     user: 'gate-north',
     pass: 'labpass-gate'
   });
-});
+}
+$('gate-assembly').addEventListener('click', toggleGateByHand);
+$('btn-gate').addEventListener('click', toggleGateByHand);
 
 $('cmd-form').addEventListener('submit', e => {
   e.preventDefault();
